@@ -10,17 +10,23 @@ BizNexa is a full-stack business management application being built for the Enab
 - Node.js + Express + TypeScript API with a health endpoint
 - Prisma schema for users, roles, categories, products, customers, sales and sale items
 - Secure email/password login with HTTP-only session cookies, hashed passwords, owner/staff roles and owner-managed staff creation
-- Point-of-sale checkout with server-side VAT calculation, transactional stock deductions, optional customer association and printable receipts
+- Point-of-sale checkout with server-side configurable VAT, split tender payments, transactional stock deductions, optional customer association and printable receipts
+- Physical product and non-stock service catalogue items with barcode lookup and scanner-friendly POS search
 - Product photos by URL, categories and low-stock filtering
-- Customer directory with owner-managed customer creation
+- Customer directory with owner-managed creation and duplicate-aware CSV imports
+- Supplier directory, multi-line purchase orders, stock receiving and inventory audit movements
+- Expense register, staff/cashier account management, attendance clock-in/out and task assignment
+- Owner-configurable business name, currency, VAT rate and timezone
+- CSV imports for products/services, customers, suppliers and opening stock balances; imports never overwrite existing catalogue/customer/supplier records
+- Google Apps Script sale and low-stock email notification integration (deployment and delivery require owner setup)
 - Owner/admin sales summary with Bahrain-local daily sales, monthly sales, top products, recent transactions and CSV export
 - Owner sales summary with Bahrain-local daily sales, monthly sales, top products and recent transactions
 - Responsive BizNexa dashboard shell with API connectivity status
 - GitHub Codespaces dev container and a GitHub Actions verification workflow
 
-The dashboard overview still has placeholder KPI cards. Product listing/creation, login, owner/staff access, checkout, stock deduction and owner sales reports are implemented in code. Database migrations and live runtime verification are still required.
+The application includes the business modules listed above. GitHub Actions type-check/build and CodeQL are used to verify changes. Database migrations must still be applied to a dedicated, empty BizNexa PostgreSQL database before first runtime use; live deployment and external integrations require owner setup.
 
-## Planned technology and integrations
+See [CSV import formats and data-safety behaviour](docs/csv-imports.md) before importing business data.\n\n## Planned technology and integrations
 
 - **Database:** dedicated PostgreSQL database with Prisma ORM
 - **AI:** Ollama, called only from the server; Qwen2.5-Coder analyst plus Qwen2.5 reviewer, both configurable
