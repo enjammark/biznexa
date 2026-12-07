@@ -84,11 +84,11 @@ export default function ProductsPage() {
   function exportCsv() {
     const safe = (value: unknown) => {
       const raw = String(value ?? "");
-      const protectedValue = /^[=+\\-@\\t\\r]/.test(raw) ? "'" + raw : raw;
+      const protectedValue = ["=", "+", "-", "@", "\t", "\r"].includes(raw[0] ?? "") ? "'" + raw : raw;
       return "\"" + protectedValue.replace(/"/g, "\"\"") + "\"";
     };
     const rows = [["SKU", "Product", "Price (BHD)", "Stock", "Reorder level"], ...visible.map(p => [p.sku, p.name, p.price, p.stock, p.reorderAt])];
-    const csv = "\\uFEFF" + rows.map(row => row.map(safe).join(",")).join("\\r\\n");
+    const csv = "\uFEFF" + rows.map(row => row.map(safe).join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
@@ -97,7 +97,7 @@ export default function ProductsPage() {
     URL.revokeObjectURL(url);
   }
 
-  const visible = products.filter((product) =>
+const visible = products.filter((product) =>
     (product.name + " " + product.sku).toLowerCase().includes(query.toLowerCase()) && (!lowStockOnly || product.stock <= product.reorderAt),
   );
 
