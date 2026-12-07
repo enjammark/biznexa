@@ -110,13 +110,14 @@ financeRouter.post("/expenses/:id/allocate",requireAuth,requireOwner,async(req,r
 });
 financeRouter.get("/summary",requireAuth,requireOwner,async(_req,res)=>{
  try{
+  const settings=await prisma.businessSettings.upsert({where:{id:"default"},create:{id:"default"},update:{}});
   const since=new Date(Date.now()-30*86400000);
   const [credits,debits,accounts,unallocated]=await Promise.all([
-   prisma.financialEntry.aggregate({where:{type:"CREDIT",entryDate:{gte:since}},_sum:{amount:true}}),
-   prisma.financialEntry.aggregate({where:{type:"DEBIT",entryDate:{gte:since}},_sum:{amount:true}}),
+   prisma.financialEntry.aggregate({where:{type:"CREDIT",entryDate:{gte:since},account:{currency:settings.currency}},_sum:{amount:true}}),
+   prisma.financialEntry.aggregate({where:{type:"DEBIT",entryDate:{gte:since},account:{currency:settings.currency}},_sum:{amount:true}}),
    prisma.financialAccount.count({where:{active:true}}),
    prisma.expense.count({where:{accountId:null}})
   ]);
-  res.json({data:{credits30d:Number(credits._sum.amount||0),debits30d:Number(debits._sum.amount||0),net30d:Number(credits._sum.amount||0)-Number(debits._sum.amount||0),accounts,unallocatedExpenses:unallocated}});
+  res.json({data:{currency:settings.currency,credits30d:Number(credits._sum.amount||0),debits30d:Number(debits._sum.amount||0),net30d:Number(credits._sum.amount||0)-Number(debits._sum.amount||0),accounts,unallocatedExpenses:unallocated}});
  }catch{res.status(503).json({error:"Financial summary is unavailable."});}
 });
