@@ -15,6 +15,7 @@ const saleSchema = z.object({
   paymentMethod: z.nativeEnum(PaymentMethod),
   customerId: z.string().optional(),
   vatRate: z.number().min(0).max(100).optional(),
+  payments: z.array(z.object({ method: z.enum(["CASH","CARD","BANK_TRANSFER"]), amount: z.number().positive().max(999999999) })).min(2).max(3).optional(),
 });
 
 const toBhd = (fils: number) => (fils / 1000).toFixed(3);
@@ -62,11 +63,16 @@ salesRouter.post("/", requireAuth, async (req, res) => {
     return;
   }
 
-  const vatRate = parsed.data.vatRate ?? Number(process.env.VAT_RATE_PERCENT ?? 10);
+  let vatRate = Number(process.env.VAT_RATE_PERCENT ?? 10);
+  let businessCurrency = process.env.DEFAULT_CURRENCY ?? "BHD";
+  try { const settings = await prisma.businessSettings.upsert({ where: { id: "default" }, create: { id: "default", currency: businessCurrency, vatRate: new Prisma.Decimal(vatRate.toFixed(2)) }, update: {} }); vatRate = Number(settings.vatRate); businessCurrency = settings.currency; } catch { res.status(503).json({ error: "Business tax and currency settings are unavailable." }); return; }
   if (!Number.isFinite(vatRate) || vatRate < 0 || vatRate > 100) {
     res.status(500).json({ error: "VAT_RATE_PERCENT configuration must be between 0 and 100." });
     return;
   }
+
+  if (parsed.data.paymentMethod === "SPLIT" && (!parsed.data.payments || parsed.data.payments.length < 2)) { res.status(400).json({ error: "Split payment requires at least two tender amounts." }); return; }
+  if (parsed.data.paymentMethod !== "SPLIT" && parsed.data.payments?.length) { res.status(400).json({ error: "Separate tender lines are only accepted for split payments." }); return; }
 
   const receiptNumber = "BNX-" + new Date().toISOString().replace(/[-:.TZ]/g, "").slice(0, 14) + "-" + randomUUID().slice(0, 6).toUpperCase();
   try {
@@ -84,6 +90,9 @@ salesRouter.post("/", requireAuth, async (req, res) => {
       const subtotalFils = lines.reduce((sum, line) => sum + line.lineTotalFils, 0);
       const vatFils = Math.round(subtotalFils * vatRate / 100);
       const totalFils = subtotalFils + vatFils;
+      const tenderLines = parsed.data.paymentMethod === "SPLIT" ? parsed.data.payments! : [{ method: parsed.data.paymentMethod as "CASH" | "CARD" | "BANK_TRANSFER", amount: totalFils / 1000 }];
+      const tenderTotalFils = tenderLines.reduce((sum, tender) => sum + Math.round(tender.amount * 1000), 0);
+      if (tenderTotalFils !== totalFils) throw new Error("PAYMENT_MISMATCH");
 
       for (const line of lines) {
         const updated = await tx.product.updateMany({
@@ -114,6 +123,7 @@ salesRouter.post("/", requireAuth, async (req, res) => {
           paymentMethod: parsed.data.paymentMethod,
           customerId: parsed.data.customerId,
           cashierId: req.authUser!.id,
+          tenders: { create: tenderLines.map((tender) => ({ method: tender.method, amount: new Prisma.Decimal(tender.amount.toFixed(3)) })) },
           items: { create: lines.map((line) => ({
             productId: line.productId,
             quantity: line.quantity,
@@ -121,7 +131,7 @@ salesRouter.post("/", requireAuth, async (req, res) => {
             lineTotal: new Prisma.Decimal(toBhd(line.lineTotalFils)),
           })) },
         },
-        include: { items: { include: { product: { select: { name: true, sku: true } } } }, customer: true },
+        include: { items: { include: { product: { select: { name: true, sku: true } } } }, customer: true, tenders: true },
       });
       return { ...createdSale, lowStockAlerts: lines.flatMap((line) => {
         const product = products.find((item) => item.id === line.productId)!;
@@ -132,13 +142,17 @@ salesRouter.post("/", requireAuth, async (req, res) => {
       }) };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
-    void sendBusinessAlert({ type: "sale_completed", sale: { receiptNumber: sale.receiptNumber, total: sale.total.toString(), currency: process.env.DEFAULT_CURRENCY ?? "BHD", paymentMethod: sale.paymentMethod, itemCount: sale.items.reduce((sum, item) => sum + item.quantity, 0), occurredAt: sale.createdAt.toISOString() } });
+    void sendBusinessAlert({ type: "sale_completed", sale: { receiptNumber: sale.receiptNumber, total: sale.total.toString(), currency: businessCurrency, paymentMethod: sale.paymentMethod, itemCount: sale.items.reduce((sum, item) => sum + item.quantity, 0), occurredAt: sale.createdAt.toISOString() } });
     for (const product of sale.lowStockAlerts) void sendBusinessAlert({ type: "low_stock", product: { ...product, occurredAt: new Date().toISOString() } });
     const { lowStockAlerts: _lowStockAlerts, ...publicSale } = sale;
     res.status(201).json({ data: publicSale });
   } catch (error) {
     if (error instanceof Error && error.message === "PRODUCT_NOT_FOUND") {
       res.status(400).json({ error: "One or more products are unavailable." });
+      return;
+    }
+    if (error instanceof Error && error.message === "PAYMENT_MISMATCH") {
+      res.status(400).json({ error: "Split payment amounts must exactly equal the final bill total." });
       return;
     }
     if (error instanceof Error && error.message === "INSUFFICIENT_STOCK") {
