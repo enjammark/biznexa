@@ -35,10 +35,10 @@ export default function ReportsPage() {
   useEffect(() => { void load(period); }, [period]);
 
   return <section className="module-page">
-    <div className="module-heading"><div><p className="eyebrow">BUSINESS INTELLIGENCE</p><h2>Sales & reports</h2><p>Explore revenue, transactions and your best-selling products.</p></div>
-      <div className="toolbar-actions"><a className="secondary" href={"/api/sales/reports/export.csv?period=" + period}><Download size={14}/> Export CSV</a><button className="secondary" onClick={() => void load()} disabled={busy}><RefreshCw size={14}/> Refresh</button></div>
+    <div className="module-heading"><div><p className="eyebrow">BUSINESS INTELLIGENCE</p><h2>{t("Sales & reports")}</h2><p>{t("Explore revenue, transactions and your best-selling products.")}</p></div>
+      <div className="toolbar-actions"><a className="secondary" href={"/api/sales/reports/export.csv?period=" + period}><Download size={14}/> {t("Export CSV")}</a><button className="secondary" onClick={() => void load()} disabled={busy}><RefreshCw size={14}/> {t("Refresh")}</button></div>
     </div>
-    <div className="report-filters"><label htmlFor="report-period">Reporting period</label><select id="report-period" value={period} onChange={(event) => setPeriod(event.target.value as Period)}>{(Object.keys(periodLabels) as Period[]).map((value) => <option key={value} value={value}>{periodLabels[value]}</option>)}</select><span>{periodLabels[period]} · Bahrain time</span></div>
+    <div className="report-filters"><label htmlFor="report-period">{t("Reporting period")}</label><select id="report-period" value={period} onChange={(event) => setPeriod(event.target.value as Period)}>{(Object.keys(periodLabels) as Period[]).map((value) => <option key={value} value={value}>{periodLabels[value]}</option>)}</select><span>{periodLabels[period]} · Bahrain time</span></div>
     {error && <div className="empty-state"><b>Reports unavailable</b><p>{error}</p></div>}
     {busy && !data ? <div className="empty-state">Loading reports…</div> : data && <>
       <div className="stats">
