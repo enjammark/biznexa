@@ -417,6 +417,8 @@ model SupportTicket {
   @@index([status, priority, lastMessageAt])
   @@index([assignedToId, status])
   @@index([createdById, createdAt])
+  @@index([channel, customerEmail, lastMessageAt])
+  @@index([channel, customerPhone, lastMessageAt])
 }
 
 model SupportMessage {
