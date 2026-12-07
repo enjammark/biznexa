@@ -13,8 +13,8 @@ import { sendSupportEmail } from "../lib/support-email.js";
 export const supportRouter = Router();
 const daySchema = z.object({
   enabled: z.boolean(),
-  start: z.string().regex(/^([01]\\d|2[0-3]):[0-5]\\d$/),
-  end: z.string().regex(/^([01]\\d|2[0-3]):[0-5]\\d$/),
+  start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  end: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
 });
 const hoursSchema = z.object({
   monday: daySchema, tuesday: daySchema, wednesday: daySchema, thursday: daySchema,
