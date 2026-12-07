@@ -41,3 +41,12 @@ exportsRouter.get("/warehouse-transfers.xls",requireAuth,requireOwner,async(_req
  try{const data=await prisma.warehouseTransfer.findMany({include:{fromLocation:true,toLocation:true,createdBy:true,items:{include:{product:true}}},orderBy:{createdAt:"desc"},take:5000});const rows=data.flatMap(t=>t.items.map(i=>[t.transferNumber,t.createdAt,t.fromLocation.name,t.toLocation.name,i.product.sku,i.product.name,i.quantity,i.fromBefore,i.fromAfter,i.toBefore,i.toAfter,t.createdBy.name,t.notes]));sendExcel(res,"warehouse-transfers",["Transfer","Date","From","To","SKU","Product","Quantity","Source Before","Source After","Destination Before","Destination After","Created By","Notes"],rows);}
  catch{res.status(503).json({error:"Warehouse transfer export is unavailable."});}
 });
+
+exportsRouter.get("/suppliers.xls",requireAuth,requireOwner,async(_req,res)=>{
+ try{const data=await prisma.supplier.findMany({orderBy:{name:"asc"},take:5000});sendExcel(res,"suppliers",["Supplier","Contact Name","Email","Phone","Address","Active"],data.map(x=>[x.name,x.contactName,x.email,x.phone,x.address,x.active?"Yes":"No"]));}
+ catch{res.status(503).json({error:"Supplier export is unavailable."});}
+});
+exportsRouter.get("/purchase-orders.xls",requireAuth,requireOwner,async(_req,res)=>{
+ try{const data=await prisma.purchaseOrder.findMany({include:{supplier:true,createdBy:true,items:{include:{product:true}}},orderBy:{createdAt:"desc"},take:2000});const rows=data.flatMap(order=>order.items.map(item=>[order.orderNumber,order.createdAt,order.status,order.supplier.name,item.product.sku,item.product.name,item.quantity,item.receivedQuantity,Number(item.unitCost),Number(item.lineTotal),order.createdBy.name,order.notes]));sendExcel(res,"purchase-orders",["Order","Date","Status","Supplier","SKU","Product","Ordered","Received","Unit Cost","Line Total","Created By","Notes"],rows);}
+ catch{res.status(503).json({error:"Purchase order export is unavailable."});}
+});
