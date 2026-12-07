@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
+import { useLanguage } from "./i18n";
 import { BrainCircuit, CheckCircle2, Download, RefreshCw, Sparkles } from "lucide-react";
 
 type Health = {
