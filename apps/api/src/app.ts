@@ -11,6 +11,7 @@ import { productsRouter } from "./routes/products.js";
 import { dashboardRouter } from "./routes/dashboard.js";
 import { inventoryRouter } from "./routes/inventory.js";
 import { purchasingRouter } from "./routes/purchasing.js";
+import { operationsRouter } from "./routes/operations.js";
 
 export const app = express();
 app.use(helmet());
@@ -31,4 +32,5 @@ app.use("/api/products", productsRouter);
 app.use("/api/sales", salesRouter);
 app.use("/api/inventory", inventoryRouter);
 app.use("/api/purchasing", purchasingRouter);
+app.use("/api/operations", operationsRouter);
 app.use((_req, res) => res.status(404).json({ error: "Not found" }));
