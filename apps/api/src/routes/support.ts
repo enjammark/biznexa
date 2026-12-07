@@ -121,7 +121,7 @@ function verifyPublicTicketToken(token:string,ticketId:string) {
   if(!secret||secret.length<32)return false;
   try{const decoded=jwt.verify(token,secret,{issuer:"biznexa-support"});return typeof decoded==="object"&&decoded!==null&&decoded.sub===ticketId&&(decoded as jwt.JwtPayload).scope==="public-support";}catch{return false;}
 }
-async function handleExternalInbound(ticketId:string,content:string,externalId?:string) {
+async function handleExternalInbound(ticketId:string,content:string) {
   if(isSensitive(content)){
     await prisma.supportTicket.update({where:{id:ticketId},data:{status:"ESCALATED",lastMessageAt:new Date()}});
     await autoAssignTicket(ticketId);
@@ -134,7 +134,7 @@ async function handleExternalInbound(ticketId:string,content:string,externalId?:
   try{
     const history=await prisma.supportMessage.findMany({where:{ticketId,isInternal:false},orderBy:{createdAt:"asc"},take:30,select:{senderType:true,content:true}});
     const response=await generateAnswer(history);
-    const ai=await prisma.supportMessage.create({data:{ticketId,senderType:"AI",content:response.answer,externalId:externalId?undefined:undefined}});
+    const ai=await prisma.supportMessage.create({data:{ticketId,senderType:"AI",content:response.answer}});
     await prisma.supportTicket.update({where:{id:ticketId},data:{status:"WAITING_CUSTOMER",lastMessageAt:new Date()}});
     try{const delivered=await deliverExternal(ticketId,response.answer);if(delivered)await prisma.supportMessage.update({where:{id:ai.id},data:{deliveryStatus:"SENT"}});}catch{await prisma.supportMessage.update({where:{id:ai.id},data:{deliveryStatus:"FAILED"}});await prisma.supportTicket.update({where:{id:ticketId},data:{status:"ESCALATED"}});await autoAssignTicket(ticketId);}
   }catch{
@@ -165,7 +165,7 @@ supportRouter.patch("/config",requireAuth,requireOwner,async(req,res)=>{
 });
 
 supportRouter.get("/agents",requireAuth,requireOwner,async(_req,res)=>{
-  try {const data=await prisma.user.findMany({where:{role:{in:["SUPPORT_AGENT","SUPPORT_SUPERVISOR"]}},select:{id:true,name:true,email:true,role:true,active:true},orderBy:{name:"asc"}});res.json({data});}
+  try {const data=await prisma.user.findMany({where:{role:{in:["SUPPORT_AGENT","SUPPORT_SUPERVISOR"]}},select:{id:true,name:true,email:true,role:true,active:true,supportAvailable:true},orderBy:{name:"asc"}});res.json({data});}
   catch {res.status(503).json({error:"Support team is unavailable."});}
 });
 supportRouter.post("/agents",requireAuth,requireOwner,async(req,res)=>{
@@ -173,7 +173,7 @@ supportRouter.post("/agents",requireAuth,requireOwner,async(req,res)=>{
   if(!parsed.success){res.status(400).json({error:"Enter a valid name, email, strong password and support role."});return;}
   try {
     const passwordHash=await bcrypt.hash(parsed.data.password,12);
-    const user=await prisma.user.create({data:{name:parsed.data.name,email:parsed.data.email.toLowerCase(),role:parsed.data.role,passwordHash},select:{id:true,name:true,email:true,role:true,active:true}});
+    const user=await prisma.user.create({data:{name:parsed.data.name,email:parsed.data.email.toLowerCase(),role:parsed.data.role,passwordHash,supportAvailable:true},select:{id:true,name:true,email:true,role:true,active:true,supportAvailable:true}});
     res.status(201).json({data:user});
   } catch(error) {
     if(typeof error==="object"&&error!==null&&"code"in error&&error.code==="P2002"){res.status(409).json({error:"An account with this email already exists."});return;}
@@ -265,4 +265,39 @@ supportRouter.patch("/tickets/:id/assign",requireAuth,requireOwner,async(req,res
     const data=await prisma.supportTicket.update({where:{id:String(req.params.id)},data:{assignedToId:parsed.data.assignedToId}});
     res.json({data});
   } catch {res.status(404).json({error:"Ticket not found or could not be assigned."});}
+});
+
+supportRouter.patch("/agents/:id/availability",requireAuth,requireOwner,async(req,res)=>{
+ const value=z.boolean().safeParse(req.body?.supportAvailable);if(!value.success){res.status(400).json({error:"Provide a supportAvailable boolean."});return;}
+ try{const result=await prisma.user.updateMany({where:{id:String(req.params.id),role:{in:["SUPPORT_AGENT","SUPPORT_SUPERVISOR"]}},data:{supportAvailable:value.data}});if(!result.count){res.status(404).json({error:"Support agent not found."});return;}res.json({data:{id:String(req.params.id),supportAvailable:value.data}});}
+ catch{res.status(503).json({error:"Support availability could not be updated."});}
+});
+
+supportRouter.get("/metrics",requireAuth,requireOwner,async(_req,res)=>{
+ try{
+  const since=new Date(Date.now()-30*86400000),config=await readConfig();
+  const [tickets,agents]=await Promise.all([
+   prisma.supportTicket.findMany({where:{createdAt:{gte:since}},include:{messages:{where:{isInternal:false},orderBy:{createdAt:"asc"},select:{senderType:true,createdAt:true}}},take:1000}),
+   prisma.user.findMany({where:{active:true,role:{in:["SUPPORT_AGENT","SUPPORT_SUPERVISOR"]}},select:{id:true,name:true,supportAvailable:true}})
+  ]);
+  const now=Date.now();let firstResponseTotal=0,firstResponseCount=0,resolutionTotal=0,resolutionCount=0,slaBreached=0;
+  const byChannel:Record<string,number>={IN_APP:0,EMAIL:0,WHATSAPP:0,WEB:0};
+  for(const t of tickets){
+   byChannel[t.channel]=(byChannel[t.channel]||0)+1;
+   const first=t.messages.find(m=>m.senderType==="AI"||m.senderType==="AGENT");
+   if(first){firstResponseTotal+=(first.createdAt.getTime()-t.createdAt.getTime())/60000;firstResponseCount++;}
+   if(t.resolvedAt){resolutionTotal+=(t.resolvedAt.getTime()-t.createdAt.getTime())/3600000;resolutionCount++;}
+   const elapsed=(t.resolvedAt?.getTime()??now)-t.createdAt.getTime();
+   if(elapsed>config.slaHours*3600000&&!["RESOLVED","CLOSED"].includes(t.status))slaBreached++;
+  }
+  const workloads=await prisma.supportTicket.groupBy({by:["assignedToId"],where:{assignedToId:{not:null},status:{notIn:["RESOLVED","CLOSED"]}},_count:{_all:true}});
+  const workloadById=new Map(workloads.map(w=>[w.assignedToId||"",w._count._all]));
+  res.json({data:{
+   periodDays:30,total:tickets.length,open:tickets.filter(t=>!["RESOLVED","CLOSED"].includes(t.status)).length,
+   escalated:tickets.filter(t=>t.status==="ESCALATED").length,resolved:tickets.filter(t=>["RESOLVED","CLOSED"].includes(t.status)).length,
+   slaBreached,averageFirstResponseMinutes:firstResponseCount?Math.round(firstResponseTotal/firstResponseCount):null,
+   averageResolutionHours:resolutionCount?Number((resolutionTotal/resolutionCount).toFixed(2)):null,
+   byChannel,agents:agents.map(a=>({...a,activeTickets:workloadById.get(a.id)||0}))
+  }});
+ }catch{res.status(503).json({error:"Support metrics are unavailable."});}
 });
