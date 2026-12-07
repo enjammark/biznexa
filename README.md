@@ -9,10 +9,13 @@ BizNexa is a full-stack business management application being built for the Enab
 - React + TypeScript + Vite web application
 - Node.js + Express + TypeScript API with a health endpoint
 - Prisma schema for users, roles, categories, products, customers, sales and sale items
+- Secure email/password login with HTTP-only session cookies, hashed passwords, owner/staff roles and owner-managed staff creation
+- Point-of-sale checkout with server-side VAT calculation, transactional stock deductions and receipt numbers
+- Owner sales summary with Bahrain-local daily sales, monthly sales, top products and recent transactions
 - Responsive BizNexa dashboard shell with API connectivity status
 - GitHub Codespaces dev container and a GitHub Actions verification workflow
 
-The dashboard currently uses placeholder metrics. Product CRUD, authentication, checkout, stock transactions, reports and external integrations are not yet implemented.
+The dashboard overview still has placeholder KPI cards. Product listing/creation, login, owner/staff access, checkout, stock deduction and owner sales reports are implemented in code. Database migrations and live runtime verification are still required.
 
 ## Planned technology and integrations
 
@@ -46,12 +49,17 @@ The initial business setup is one business with one location. Planned roles are 
 2. In the Codespaces terminal, run `npm install` if dependencies were not installed automatically.
 3. Create a dedicated PostgreSQL database for BizNexa. Do not reuse a database from another project.
 4. Copy `.env.example` to `.env` and set `DATABASE_URL` to the BizNexa database connection string.
-5. Run `npm run db:generate` and then `npm run db:migrate`.
-6. Run `npm run dev`. Open the forwarded web port (5173); the API uses port 4000.
+5. Set `JWT_SECRET`, `OWNER_EMAIL`, `OWNER_PASSWORD` (at least 12 characters) and `OWNER_NAME` in your private `.env` file. Keep these values out of GitHub.
+6. Run `npm run db:generate` and then `npm run db:migrate`.
+7. Create the first owner account with `npm run db:seed -w @biznexa/api`.
+8. Start the app with `npm run dev`. Open the forwarded web port (5173); the API uses port 4000.
+
 
 ## Safety and data boundaries
 
-- Never commit `.env` files, passwords, API keys, OTP secrets, database URLs or other credentials.
+- Never commit `.env` files, passwords, JWT secrets, API keys, OTP secrets, database URLs or other credentials.
+- Login sessions use HTTP-only cookies; passwords are hashed with bcrypt. There is no public self-registration endpoint.
+- Staff can access checkout and their own sales. Owner/admin roles can manage staff and view business reports.
 - Keep external paid services optional and configure them through server-side environment variables.
 - Use reviewed Prisma migrations. Do not drop or overwrite an existing database to initialise BizNexa.
 - Backups and restore operations must verify the target database before making changes.
