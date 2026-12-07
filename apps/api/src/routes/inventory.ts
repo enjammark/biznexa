@@ -41,7 +41,7 @@ inventoryRouter.post("/adjustments", requireAuth, requireOwner, async (req, res)
   try {
     const movement = await prisma.$transaction(async (tx) => {
       const product = await tx.product.findFirst({
-        where: { id: parsed.data.productId, active: true },
+        where: { id: parsed.data.productId, active: true, type: "PRODUCT" },
         select: { id: true, sku: true, name: true, stock: true, reorderAt: true },
       });
       if (!product) throw new Error("PRODUCT_NOT_FOUND");
