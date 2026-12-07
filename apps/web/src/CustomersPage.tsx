@@ -5,6 +5,7 @@ import { parseCsv,csvHeaderMap } from "./csv";
 type Customer={id:string;name:string;email:string|null;phone:string|null;createdAt:string};
 
 export default function CustomersPage(){
+ const {t}=useLanguage();
  const [items,setItems]=useState<Customer[]>([]);const [query,setQuery]=useState("");const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [open,setOpen]=useState(false);const [saving,setSaving]=useState(false);const [formError,setFormError]=useState("");const [form,setForm]=useState({name:"",email:"",phone:""});const [importing,setImporting]=useState(false);const [importMessage,setImportMessage]=useState("");const [importError,setImportError]=useState("");
  async function load(){setLoading(true);setError("");try{const r=await fetch("/api/customers?q="+encodeURIComponent(query));const b=await r.json();if(!r.ok)throw new Error(b.error??"Could not load customers");setItems(b.data);}catch(e){setError(e instanceof Error?e.message:"Could not load customers");}finally{setLoading(false);}}
  useEffect(()=>{const handle=setTimeout(()=>void load(),180);return()=>clearTimeout(handle);},[query]);
