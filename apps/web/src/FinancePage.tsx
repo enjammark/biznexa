@@ -1,10 +1,12 @@
 import { FormEvent,useEffect,useState } from "react";
 import { Wallet,Plus,ArrowLeftRight,ArrowDownCircle,ArrowUpCircle,RefreshCw,Receipt,Landmark } from "lucide-react";
+import { useLanguage } from "./i18n";
 type Account={id:string;name:string;type:string;currency:string;accountReference?:string|null;openingBalance:string;balance:number;active:boolean};
 type Entry={id:string;type:string;source:string;description:string;amount:string;reference?:string|null;entryDate:string;account:{id:string;name:string;type:string;currency:string};createdBy:{name:string}};
 type Expense={id:string;description:string;category:string;amount:string;currency:string;expenseDate:string;reference?:string|null};
 type Summary={currency:string;credits30d:number;debits30d:number;net30d:number;accounts:number;unallocatedExpenses:number};
 export default function FinancePage(){
+ const {t}=useLanguage();
  const [accounts,setAccounts]=useState<Account[]>([]),[entries,setEntries]=useState<Entry[]>([]),[unallocated,setUnallocated]=useState<Expense[]>([]),[summary,setSummary]=useState<Summary>({currency:"BHD",credits30d:0,debits30d:0,net30d:0,accounts:0,unallocatedExpenses:0});
  const [tab,setTab]=useState("overview"),[accountForm,setAccountForm]=useState({name:"",type:"BANK",currency:"BHD",accountReference:"",openingBalance:"0.000"}),[entryForm,setEntryForm]=useState({accountId:"",type:"CREDIT",description:"",amount:"",reference:""}),[transferForm,setTransferForm]=useState({fromAccountId:"",toAccountId:"",amount:"",reference:""}),[expenseForm,setExpenseForm]=useState({accountId:"",description:"",category:"General",amount:"",reference:"",notes:""}),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
  const money=(v:number|string,currency="BHD")=>currency+" "+Number(v).toFixed(3);
