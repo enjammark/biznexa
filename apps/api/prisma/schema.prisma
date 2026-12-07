@@ -59,6 +59,7 @@ model User {
   phone           String?         @unique
   role            UserRole        @default(STAFF)
   active          Boolean         @default(true)
+  supportAvailable Boolean        @default(true)
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
   sales           Sale[]
@@ -427,6 +428,8 @@ model SupportMessage {
   senderUser  User?             @relation(fields: [senderUserId], references: [id], onDelete: SetNull)
   content     String            @db.VarChar(5000)
   isInternal  Boolean           @default(false)
+  externalId  String?           @unique
+  deliveryStatus String         @default("SAVED") @db.VarChar(12)
   createdAt   DateTime          @default(now())
   @@index([ticketId, createdAt])
 }
@@ -571,4 +574,13 @@ model FinancialTransfer {
   entries       FinancialEntry[]
   createdAt     DateTime         @default(now())
   @@index([createdAt])
+}
+
+
+model SupportRateLimit {
+  key         String   @id
+  windowStart DateTime
+  count       Int      @default(0)
+  updatedAt   DateTime @updatedAt
+  @@index([updatedAt])
 }
