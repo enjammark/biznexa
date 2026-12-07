@@ -329,7 +329,7 @@ supportRouter.post("/public/tickets",async(req,res)=>{
   const ticket=await prisma.supportTicket.create({data:{ticketNumber:ticketNumber(),subject:p.data.subject,channel:"WEB",customerName:p.data.name,customerEmail:p.data.email.toLowerCase(),customerPhone:phone,messages:{create:{senderType:"CUSTOMER",content:p.data.message}}}});
   await handleExternalInbound(ticket.id,p.data.message);
   const data=await prisma.supportTicket.findUnique({where:{id:ticket.id},include:{messages:{where:{isInternal:false},orderBy:{createdAt:"asc"}}}});
-  res.status(201).json({data:{ticketNumber:ticket.ticketNumber,token:publicTicketToken(ticket.id),status:data?.status,messages:data?.messages||[]}});
+  res.status(201).json({data:{id:ticket.id,ticketNumber:ticket.ticketNumber,token:publicTicketToken(ticket.id),status:data?.status,messages:data?.messages||[]}});
  }catch{res.status(503).json({error:"Your support request could not be saved. Please try again."});}
 });
 supportRouter.get("/public/tickets/:id",async(req,res)=>{
