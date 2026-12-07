@@ -223,7 +223,12 @@ const ar:Record<string,string>={
 "Reporting period":"الفترة الزمنية",
 "Revenue":"الإيرادات",
 "Best-selling products":"المنتجات الأكثر مبيعاً",
-"Recent sales":"المبيعات الأخيرة"
+"Recent sales":"المبيعات الأخيرة",
+"Search name or scan barcode":"ابحث بالاسم أو امسح الباركود",
+"Create invoice":"إنشاء فاتورة",
+"Save draft invoice":"حفظ مسودة الفاتورة",
+"Record a cashbook transaction":"تسجيل معاملة في دفتر النقدية",
+"Location":"الموقع"
 };
 const en:Record<string,string>={};
 type LanguageContextValue={language:Language;setLanguage:(language:Language)=>void;t:(value:string)=>string};
