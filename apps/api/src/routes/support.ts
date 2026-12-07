@@ -329,10 +329,10 @@ supportRouter.post("/public/tickets",async(req,res)=>{
  try{
   if(!await publicRateAllowed(ip)){res.status(429).json({error:"Too many support messages. Please wait 15 minutes before trying again."});return;}
   let phone:string|null=null;if(p.data.phone){try{phone=normalizeE164(p.data.phone);}catch(error){res.status(400).json({error:error instanceof Error?error.message:"Enter a valid phone number."});return;}}
-  const ticket=await prisma.supportTicket.create({data:{ticketNumber:ticketNumber(),subject:p.data.subject,channel:"WEB",customerName:p.data.name,customerEmail:p.data.email.toLowerCase(),customerPhone:phone,messages:{create:{senderType:"CUSTOMER",content:p.data.message}}}});
-  await handleExternalInbound(ticket.id,p.data.message);
-  const data=await prisma.supportTicket.findUnique({where:{id:ticket.id},include:{messages:{where:{isInternal:false},orderBy:{createdAt:"asc"}}}});
-  res.status(201).json({data:{id:ticket.id,ticketNumber:ticket.ticketNumber,token:publicTicketToken(ticket.id),status:data?.status,messages:data?.messages||[]}});
+  const ticket=await prisma.supportTicket.create({data:{ticketNumber:ticketNumber(),subject:p.data.subject,channel:"WEB",customerName:p.data.name,customerEmail:p.data.email.toLowerCase(),customerPhone:phone,messages:{create:{senderType:"CUSTOMER",content:p.data.message}}},include:{messages:true}});
+  const token=publicTicketToken(ticket.id);
+  res.status(201).json({data:{id:ticket.id,ticketNumber:ticket.ticketNumber,token,status:ticket.status,messages:ticket.messages}});
+  void handleExternalInbound(ticket.id,p.data.message).catch(()=>undefined);
  }catch{res.status(503).json({error:"Your support request could not be saved. Please try again."});}
 });
 supportRouter.get("/public/tickets/:id",async(req,res)=>{
@@ -348,11 +348,10 @@ supportRouter.post("/public/tickets/:id/messages",async(req,res)=>{
  try{
   if(!await publicRateAllowed(req.ip||req.socket.remoteAddress||"unknown")){res.status(429).json({error:"Too many messages. Please wait before trying again."});return;}
   const ticket=await prisma.supportTicket.findUnique({where:{id,channel:"WEB"}});if(!ticket){res.status(404).json({error:"Support ticket not found."});return;}
-  await prisma.supportMessage.create({data:{ticketId:id,senderType:"CUSTOMER",content:p.data.content}});
+  const message=await prisma.supportMessage.create({data:{ticketId:id,senderType:"CUSTOMER",content:p.data.content}});
   await prisma.supportTicket.update({where:{id},data:{lastMessageAt:new Date(),status:"OPEN"}});
-  await handleExternalInbound(id,p.data.content);
-  const data=await prisma.supportTicket.findUnique({where:{id},include:{messages:{where:{isInternal:false},orderBy:{createdAt:"asc"}}}});
-  res.status(201).json({data:{status:data?.status,messages:data?.messages||[]}});
+  res.status(201).json({data:{status:"OPEN",messages:[message]}});
+  void handleExternalInbound(id,p.data.content).catch(()=>undefined);
  }catch{res.status(503).json({error:"Your message could not be sent."});}
 });
 
@@ -409,7 +408,7 @@ supportRouter.post("/webhooks/email",async(req,res)=>{
   if(!ticket)ticket=await prisma.supportTicket.create({data:{ticketNumber:ticketNumber(),subject:p.data.subject,channel:"EMAIL",customerName:(p.data.senderName||p.data.senderEmail).slice(0,120),customerEmail:p.data.senderEmail.toLowerCase()}});
   await prisma.supportMessage.create({data:{ticketId:ticket.id,senderType:"CUSTOMER",content:p.data.body,externalId,deliveryStatus:"RECEIVED"}});
   await prisma.supportTicket.update({where:{id:ticket.id},data:{lastMessageAt:new Date(),status:"OPEN"}});
-  await handleExternalInbound(ticket.id,p.data.body);
   res.json({result:{ok:true,ticketNumber:ticket.ticketNumber}});
+  void handleExternalInbound(ticket.id,p.data.body).catch(()=>undefined);
  }catch{res.status(503).json({result:{ok:false,error:"Support email could not be processed."}});}
 });
