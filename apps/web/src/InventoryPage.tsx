@@ -1,7 +1,8 @@
-import { FormEvent, useEffect, useState } from "react";
-import { ArrowDownCircle, ArrowUpCircle, ClipboardList, RefreshCw } from "lucide-react";
+import { FormEvent, useEffect, useState, type ChangeEvent } from "react";
+import { ArrowDownCircle, ArrowUpCircle, ClipboardList, RefreshCw, Upload } from "lucide-react";
+import { parseCsv,csvHeaderMap } from "./csv";
 
-type Product = { id: string; sku: string; name: string; stock: number; reorderAt: number };
+type Product = { id: string; sku: string; name: string; stock: number; reorderAt: number; type:"PRODUCT"|"SERVICE" };
 type Movement = {
   id: string;
   quantity: number;
@@ -23,6 +24,7 @@ export default function InventoryPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [importing,setImporting]=useState(false);
 
   async function load() {
     setLoading(true);
@@ -37,7 +39,7 @@ export default function InventoryPage() {
       if (!m.ok) throw new Error(mb.error ?? "Inventory history could not be loaded.");
       setProducts(pb.data as Product[]);
       setMovements(mb.data as Movement[]);
-      setProductId(current => current || (pb.data[0]?.id ?? ""));
+      setProductId(current => current || (pb.data.find((product:Product)=>product.type==="PRODUCT")?.id ?? ""));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Inventory could not be loaded.");
     } finally {
@@ -72,21 +74,24 @@ export default function InventoryPage() {
     }
   }
 
+
+  async function importOpeningBalances(event:ChangeEvent<HTMLInputElement>){const file=event.currentTarget.files?.[0];event.currentTarget.value="";if(!file)return;setImporting(true);setError("");setNotice("");try{const parsed=parseCsv(await file.text());if(parsed.length<2)throw new Error("The CSV must contain a header and at least one opening balance row.");const h=csvHeaderMap(parsed[0]);const sku=h.sku,stock=h.openingstock??h.stock??h.quantity;if(sku===undefined||stock===undefined)throw new Error("Required CSV columns: SKU and Opening stock.");const rows=parsed.slice(1).map((row,i)=>{const value=Number(row[stock]);if(!row[sku]?.trim()||!Number.isInteger(value)||value<0)throw new Error("Invalid SKU or opening stock on CSV row "+(i+2)+".");return{sku:row[sku].trim(),stock:value};});const r=await fetch("/api/inventory/opening-balances/import",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({rows})});const b=await r.json();if(!r.ok)throw new Error(b.error||"Opening balance import failed.");setNotice("Opening balances updated for "+b.data.updated+" products; "+b.data.unchanged+" were already at the requested quantity.");await load();}catch(e){setError(e instanceof Error?e.message:"Could not import opening balances.");}finally{setImporting(false);}}
+
   const selected = products.find(product => product.id === productId);
   return <section className="module-page">
     <div className="module-heading">
       <div><p className="eyebrow">STOCK CONTROL</p><h2>Inventory adjustments</h2><p>Correct stock counts with a recorded reason and a complete movement history.</p></div>
-      <button className="secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={15}/> Refresh</button>
+      <div className="toolbar-actions"><label className="secondary" style={{cursor:"pointer"}}><Upload size={14}/>{importing?"Importing…":"Import opening balances"}<input type="file" accept=".csv,text/csv" onChange={importOpeningBalances} disabled={importing} style={{display:"none"}}/></label><button className="secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={15}/> Refresh</button></div>
     </div>
     <div className="stats">
-      <article><div className="stat-head">Active products</div><strong>{products.length}</strong><small>Available in the catalogue</small></article>
-      <article><div className="stat-head">Low-stock items</div><strong>{products.filter(p => p.stock <= p.reorderAt).length}</strong><small>At or below reorder level</small></article>
+      <article><div className="stat-head">Active items</div><strong>{products.length}</strong><small>Available in the catalogue</small></article>
+      <article><div className="stat-head">Low-stock items</div><strong>{products.filter(p => p.type==="PRODUCT" && p.stock <= p.reorderAt).length}</strong><small>At or below reorder level</small></article>
       <article><div className="stat-head">Recorded movements</div><strong>{movements.length}</strong><small>Latest 100 stock changes</small></article>
     </div>
     <form className="product-form" onSubmit={submit}>
       <div className="form-title"><b>Adjust stock quantity</b><span>Use a positive number to add stock or a negative number to remove it.</span></div>
       <div className="form-grid">
-        <label>Product<select required value={productId} onChange={e => setProductId(e.target.value)}><option value="">Select a product</option>{products.map(p => <option key={p.id} value={p.id}>{p.name} · {p.sku}</option>)}</select></label>
+        <label>Product<select required value={productId} onChange={e => setProductId(e.target.value)}><option value="">Select a product</option>{products.filter(p=>p.type==="PRODUCT").map(p => <option key={p.id} value={p.id}>{p.name} · {p.sku}</option>)}</select></label>
         <label>Current stock<input readOnly value={selected?.stock ?? "—"}/></label>
         <label>Quantity change<input required type="number" step="1" min="-1000000" max="1000000" value={change} onChange={e => setChange(e.target.value)} placeholder="e.g. 12 or -3"/></label>
         <label>Reason<input required minLength={3} maxLength={240} value={reason} onChange={e => setReason(e.target.value)} placeholder="e.g. Physical stock count correction"/></label>
