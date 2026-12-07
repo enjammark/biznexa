@@ -98,7 +98,7 @@ export default function ProductsPage() {
   }
 
 const visible = products.filter((product) =>
-    (product.name + " " + product.sku + " " + (product.barcode ?? "")).toLowerCase().includes(query.toLowerCase()) && (!lowStockOnly || product.stock <= product.reorderAt),
+    (product.name + " " + product.sku + " " + (product.barcode ?? "")).toLowerCase().includes(query.toLowerCase()) && (!lowStockOnly || (product.type === "PRODUCT" && product.stock <= product.reorderAt)),
   );
 
   return <section className="module-page">
@@ -119,7 +119,7 @@ const visible = products.filter((product) =>
       {formError && <p className="inline-error">{formError}</p>}
       <div className="form-actions"><button type="button" className="secondary" onClick={()=>setShowForm(false)}>Cancel</button><button className="primary" disabled={saving}>{saving?"Saving…":"Save product"}</button></div>
     </form>}
-    <div className="product-toolbar"><div className="search-field"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search products or SKU"/></div><div className="toolbar-actions"><button className="secondary" onClick={exportCsv} disabled={!visible.length}><Download size={14}/> Export CSV</button><button className={lowStockOnly?"secondary filter-active":"secondary"} onClick={()=>setLowStockOnly(!lowStockOnly)}>Low stock ({products.filter(p=>p.stock<=p.reorderAt).length})</button><button className="secondary" onClick={()=>void loadProducts()}><RefreshCw size={14}/> Refresh</button></div></div>
+    <div className="product-toolbar"><div className="search-field"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search products or SKU"/></div><div className="toolbar-actions"><button className="secondary" onClick={exportCsv} disabled={!visible.length}><Download size={14}/> Export CSV</button><button className={lowStockOnly?"secondary filter-active":"secondary"} onClick={()=>setLowStockOnly(!lowStockOnly)}>Low stock ({products.filter(p=>p.type==="PRODUCT"&&p.stock<=p.reorderAt).length})</button><button className="secondary" onClick={()=>void loadProducts()}><RefreshCw size={14}/> Refresh</button></div></div>
     {error ? <div className="empty-state"><b>Products could not be loaded</b><p>{error}</p><small>Check that your dedicated BizNexa PostgreSQL database is configured and migrations have been applied.</small></div> :
       loading ? <div className="empty-state">Loading products…</div> :
       <div className="product-table-wrap"><table className="product-table"><thead><tr><th>ITEM</th><th>SKU / BARCODE</th><th>UNIT PRICE</th><th>ON HAND</th><th>REORDER AT</th><th>STATUS</th></tr></thead><tbody>
