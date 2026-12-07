@@ -1,0 +1,19 @@
+{
+  "name": "biznexa",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "concurrently -k \"npm run dev -w @biznexa/api\" \"npm run dev -w @biznexa/web\"",
+    "build": "npm run build -w @biznexa/api && npm run build -w @biznexa/web",
+    "typecheck": "npm run typecheck -w @biznexa/api && npm run typecheck -w @biznexa/web",
+    "db:generate": "npm run db:generate -w @biznexa/api",
+    "db:migrate": "npm run db:migrate -w @biznexa/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
