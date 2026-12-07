@@ -9,3 +9,6 @@ CREATE TABLE "SupportRateLimit" (
  CONSTRAINT "SupportRateLimit_pkey" PRIMARY KEY ("key")
 );
 CREATE INDEX "SupportRateLimit_updatedAt_idx" ON "SupportRateLimit"("updatedAt");
+
+CREATE INDEX "SupportTicket_channel_customerEmail_lastMessageAt_idx" ON "SupportTicket"("channel","customerEmail","lastMessageAt");
+CREATE INDEX "SupportTicket_channel_customerPhone_lastMessageAt_idx" ON "SupportTicket"("channel","customerPhone","lastMessageAt");
