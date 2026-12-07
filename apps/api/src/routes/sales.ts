@@ -17,6 +17,14 @@ const saleSchema = z.object({
 });
 
 const toBhd = (fils: number) => (fils / 1000).toFixed(3);
+const bahrainMonthStart = (date: Date) => {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Bahrain", year: "numeric", month: "2-digit",
+  }).formatToParts(date);
+  const year = Number(parts.find((p) => p.type === "year")?.value);
+  const month = Number(parts.find((p) => p.type === "month")?.value);
+  return new Date(Date.UTC(year, month - 1, 1) - 3 * 60 * 60 * 1000);
+};
 const bahrainDayRange = (date: Date) => {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Bahrain", year: "numeric", month: "2-digit", day: "2-digit",
@@ -108,7 +116,7 @@ salesRouter.get("/reports/summary", requireAuth, requireOwner, async (_req, res)
   try {
     const now = new Date();
     const today = bahrainDayRange(now);
-    const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) - 3 * 60 * 60 * 1000);
+    const monthStart = bahrainMonthStart(now);
     const [todayAgg, monthAgg, topProducts, recentSales] = await Promise.all([
       prisma.sale.aggregate({ where: { status: "COMPLETED", createdAt: { gte: today.start, lt: today.end } }, _sum: { total: true }, _count: { _all: true } }),
       prisma.sale.aggregate({ where: { status: "COMPLETED", createdAt: { gte: monthStart, lte: now } }, _sum: { total: true }, _count: { _all: true } }),
