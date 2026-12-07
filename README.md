@@ -23,11 +23,11 @@ The dashboard overview still has placeholder KPI cards. Product listing/creation
 ## Planned technology and integrations
 
 - **Database:** dedicated PostgreSQL database with Prisma ORM
-- **AI:** Ollama, called only from the server
+- **AI:** Ollama, called only from the server; Qwen2.5-Coder analyst plus Qwen2.5 reviewer, both configurable
 - **Authentication roadmap:** email/password, Google sign-in, email OTP and optional WhatsApp OTP
 - **Development:** GitHub Codespaces first; deployment later
 
-## Product roadmap
+## Configure local Ollama AI\n\nBizNexa uses two locally hosted Ollama models. The API sends only aggregated sales and stock metrics to these models; customer names, email addresses and phone numbers are not included in the AI context. The analyst model prepares an answer, then the reviewer model checks it against the same metrics. If the reviewer is unavailable, BizNexa labels the result as not peer-reviewed instead of claiming it passed review.\n\n1. Install Ollama on a machine that the BizNexa API can reach.\n2. Pull the two models: `ollama pull qwen2.5-coder:7b` and `ollama pull qwen2.5:7b`.\n3. Set `OLLAMA_BASE_URL`, `OLLAMA_ANALYST_MODEL`, `OLLAMA_REVIEWER_MODEL` and optionally `OLLAMA_TIMEOUT_MS` in the API environment.\n4. Start Ollama and open **AI insights** as an Owner/Admin. BizNexa checks that both configured models are installed before enabling reviewed insights.\n\n`localhost` means the same host/container as the API. If the API runs in a cloud container and Ollama runs on a different computer, configure a private, authenticated network path; do not expose Ollama's unauthenticated port directly to the public internet. The model download and inference happen on your Ollama machine, not inside GitHub.\n\n## Product roadmap
 
 1. Point of sale and billing
 2. Inventory and stock management
