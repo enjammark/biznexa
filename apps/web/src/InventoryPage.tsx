@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useState, type ChangeEvent } from "react";
 import { ArrowDownCircle, ArrowUpCircle, ClipboardList, RefreshCw, Upload } from "lucide-react";
 import { parseCsv,csvHeaderMap } from "./csv";
 
@@ -23,7 +23,8 @@ export default function InventoryPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");\n  const [importing,setImporting]=useState(false);
+  const [notice, setNotice] = useState("");
+  const [importing,setImporting]=useState(false);
 
   async function load() {
     setLoading(true);
@@ -74,7 +75,7 @@ export default function InventoryPage() {
   }
 
 
-  async function importOpeningBalances(event:React.ChangeEvent<HTMLInputElement>){const file=event.currentTarget.files?.[0];event.currentTarget.value="";if(!file)return;setImporting(true);setError("");setNotice("");try{const parsed=parseCsv(await file.text());if(parsed.length<2)throw new Error("The CSV must contain a header and at least one opening balance row.");const h=csvHeaderMap(parsed[0]);const sku=h.sku,stock=h.openingstock??h.stock??h.quantity;if(sku===undefined||stock===undefined)throw new Error("Required CSV columns: SKU and Opening stock.");const rows=parsed.slice(1).map((row,i)=>{const value=Number(row[stock]);if(!row[sku]?.trim()||!Number.isInteger(value)||value<0)throw new Error("Invalid SKU or opening stock on CSV row "+(i+2)+".");return{sku:row[sku].trim(),stock:value};});const r=await fetch("/api/inventory/opening-balances/import",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({rows})});const b=await r.json();if(!r.ok)throw new Error(b.error||"Opening balance import failed.");setNotice("Opening balances updated for "+b.data.updated+" products; "+b.data.unchanged+" were already at the requested quantity.");await load();}catch(e){setError(e instanceof Error?e.message:"Could not import opening balances.");}finally{setImporting(false);}}
+  async function importOpeningBalances(event:ChangeEvent<HTMLInputElement>){const file=event.currentTarget.files?.[0];event.currentTarget.value="";if(!file)return;setImporting(true);setError("");setNotice("");try{const parsed=parseCsv(await file.text());if(parsed.length<2)throw new Error("The CSV must contain a header and at least one opening balance row.");const h=csvHeaderMap(parsed[0]);const sku=h.sku,stock=h.openingstock??h.stock??h.quantity;if(sku===undefined||stock===undefined)throw new Error("Required CSV columns: SKU and Opening stock.");const rows=parsed.slice(1).map((row,i)=>{const value=Number(row[stock]);if(!row[sku]?.trim()||!Number.isInteger(value)||value<0)throw new Error("Invalid SKU or opening stock on CSV row "+(i+2)+".");return{sku:row[sku].trim(),stock:value};});const r=await fetch("/api/inventory/opening-balances/import",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({rows})});const b=await r.json();if(!r.ok)throw new Error(b.error||"Opening balance import failed.");setNotice("Opening balances updated for "+b.data.updated+" products; "+b.data.unchanged+" were already at the requested quantity.");await load();}catch(e){setError(e instanceof Error?e.message:"Could not import opening balances.");}finally{setImporting(false);}}
 
   const selected = products.find(product => product.id === productId);
   return <section className="module-page">
