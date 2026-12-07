@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ProductsPage from "./ProductsPage";
 import { Activity, BarChart3, Bell, Boxes, ChevronDown, CircleHelp, CreditCard, LayoutDashboard, Package, Search, Settings, ShoppingCart, Users } from "lucide-react";
 
 const links = [
@@ -33,6 +34,7 @@ export default function App() {
     <main className="main">
       <header className="topbar"><div>Workspace <span>/</span> <b>{page}</b></div><div className="top-actions"><span className="api"><i className={api==="online"?"good":""}/>{api==="checking"?"Checking API":api==="online"?"API connected":"API offline"}</span><button aria-label="Search"><Search size={18}/></button><button aria-label="Notifications"><Bell size={18}/></button><div className="user-avatar">ME</div></div></header>
       <section className="content">
+        {page === "Products" ? <ProductsPage /> : <>
         <div className="welcome"><div><p className="eyebrow">YOUR BUSINESS AT A GLANCE</p><h1>Good afternoon <span>✦</span></h1><p className="muted">A clearer view of your business starts here.</p></div><button className="primary" onClick={()=>setPage("Point of sale")}><CreditCard size={17}/> New sale</button></div>
         <div className="notice"><Activity size={18}/><p><b>Welcome to BizNexa.</b> The application foundation is in place. Connect a dedicated PostgreSQL database to activate live business data.</p><span>Getting started</span></div>
         <div className="section-title"><div><h2>Business overview</h2><p>Performance snapshot · Last 30 days</p></div><button className="period">Last 30 days <ChevronDown size={14}/></button></div>
@@ -51,6 +53,7 @@ export default function App() {
           </div></section>
         </div>
         <footer>BizNexa <span>·</span> Business management, made clearer.</footer>
+        </>}
       </section>
     </main>
   </div>;
