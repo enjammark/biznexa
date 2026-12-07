@@ -206,8 +206,7 @@ salesRouter.get("/reports/export.csv", requireAuth, requireOwner, async (req, re
     ].map(cell).join(","));
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
     res.setHeader("Content-Disposition", 'attachment; filename="biznexa-sales-report.csv"');
-    res.status(200).send("\uFEFF" + lines.join("\r
-"));
+    res.status(200).send("\uFEFF" + lines.join("\r\n"));
   } catch {
     res.status(503).json({ error: "Unable to export sales report." });
   }
