@@ -64,8 +64,8 @@ inventoryRouter.post("/adjustments", requireAuth, requireOwner, async (req, res)
           reason: parsed.data.reason,
         },
         include: {
-          product: { select: { id: true, sku: true, name: true } },
-          user: { select: { id: true, name: true, email: true, role: true } },
+          product: { select: { id: true, sku: true, name: true, reorderAt: true } },
+          user: { select: { id: true, name: true, role: true } },
         },
       });
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
