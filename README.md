@@ -10,7 +10,10 @@ BizNexa is a full-stack business management application being built for the Enab
 - Node.js + Express + TypeScript API with a health endpoint
 - Prisma schema for users, roles, categories, products, customers, sales and sale items
 - Secure email/password login with HTTP-only session cookies, hashed passwords, owner/staff roles and owner-managed staff creation
-- Point-of-sale checkout with server-side VAT calculation, transactional stock deductions and receipt numbers
+- Point-of-sale checkout with server-side VAT calculation, transactional stock deductions, optional customer association and printable receipts
+- Product photos by URL, categories and low-stock filtering
+- Customer directory with owner-managed customer creation
+- Owner/admin sales summary with Bahrain-local daily sales, monthly sales, top products, recent transactions and CSV export
 - Owner sales summary with Bahrain-local daily sales, monthly sales, top products and recent transactions
 - Responsive BizNexa dashboard shell with API connectivity status
 - GitHub Codespaces dev container and a GitHub Actions verification workflow
