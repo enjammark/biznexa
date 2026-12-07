@@ -9,6 +9,7 @@ import PurchasingPage from "./PurchasingPage";
 import OperationsPage from "./OperationsPage";
 import InvoicesPage from "./InvoicesPage";
 import SupportPage from "./SupportPage";
+import FinancePage from "./FinancePage";
 import WarehousePage from "./WarehousePage";
 import LoginPage from "./LoginPage";
 import { Activity, BarChart3, Bell, Boxes, Truck, Wallet, ClipboardCheck, ChevronDown, CircleHelp, CreditCard, FileText, LayoutDashboard, LogOut, Package, Search, Settings, ShoppingCart, Sparkles, Users, Headset } from "lucide-react";
@@ -31,6 +32,7 @@ const links = [
   { label: "Purchasing", icon: Truck },
   { label: "Operations", icon: ClipboardCheck },
   { label: "Invoices", icon: FileText },
+  { label: "Accounting & banking", icon: Wallet },
   { label: "Products", icon: Package },
   { label: "Customers", icon: Users },
   { label: "Sales & reports", icon: BarChart3 },
@@ -92,7 +94,7 @@ export default function App() {
   const canSeeReports = ["OWNER", "ADMIN", "MANAGER"].includes(user.role);
   const canManageBusiness = ["OWNER", "ADMIN"].includes(user.role);
   const visibleLinks = links.filter((item) => {
-    if (!canManageBusiness && ["Products", "Customers", "Purchasing", "Operations", "Invoices"].includes(item.label)) return false;
+    if (!canManageBusiness && ["Products", "Customers", "Purchasing", "Operations", "Invoices", "Accounting & banking"].includes(item.label)) return false;
     if (item.label === "Inventory" || item.label === "Warehouse" || item.label === "Sales & reports" || item.label === "AI insights") return canSeeReports;
     return true;
   });
@@ -116,6 +118,7 @@ export default function App() {
         {page === "Invoices" ? <InvoicesPage /> :
          page === "Support centre" ? <SupportPage user={user} /> :
          page === "Warehouse" ? <WarehousePage /> :
+         page === "Accounting & banking" ? <FinancePage /> :
          page === "Operations" ? <OperationsPage /> :
          page === "Purchasing" ? <PurchasingPage /> :
          page === "Inventory" ? <InventoryPage /> :
