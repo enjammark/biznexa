@@ -29,13 +29,16 @@ purchasingRouter.post("/orders", requireAuth, requireOwner, async (req,res) => {
  catch {res.status(400).json({error:"Purchase order could not be created. Check the supplier and product selections."});}
 });
 purchasingRouter.post("/orders/:id/order", requireAuth, requireOwner, async (req,res)=>{
- try {const result=await prisma.purchaseOrder.updateMany({where:{id:req.params.id,status:PurchaseOrderStatus.DRAFT},data:{status:PurchaseOrderStatus.ORDERED}});if(!result.count){res.status(409).json({error:"Only draft purchase orders can be marked as ordered."});return;}res.json({data:{id:req.params.id,status:"ORDERED"}});}
+ const orderId=String(req.params.id);
+ try {const result=await prisma.purchaseOrder.updateMany({where:{id:orderId,status:PurchaseOrderStatus.DRAFT},data:{status:PurchaseOrderStatus.ORDERED}});if(!result.count){res.status(409).json({error:"Only draft purchase orders can be marked as ordered."});return;}res.json({data:{id:orderId,status:"ORDERED"}});}
  catch {res.status(503).json({error:"Purchase order status could not be updated."});}
 });
 purchasingRouter.post("/orders/:id/receive", requireAuth, requireOwner, async (req,res)=>{
+ const orderId=String(req.params.id);
  try {const data=await prisma.$transaction(async tx=>{
-  const order=await tx.purchaseOrder.findUnique({where:{id:req.params.id},include:{items:true}});if(!order)throw new Error("NOT_FOUND");if(![PurchaseOrderStatus.ORDERED,PurchaseOrderStatus.PARTIALLY_RECEIVED].includes(order.status))throw new Error("NOT_RECEIVABLE");
-  for(const item of order.items){const remaining=item.quantity-item.receivedQuantity;if(remaining<=0)continue;const product=await tx.product.findUnique({where:{id:item.productId},select:{stock:true,active:true}});if(!product||!product.active)throw new Error("PRODUCT_UNAVAILABLE");
+  const order=await tx.purchaseOrder.findUnique({where:{id:orderId}});if(!order)throw new Error("NOT_FOUND");if(order.status!==PurchaseOrderStatus.ORDERED && order.status!==PurchaseOrderStatus.PARTIALLY_RECEIVED)throw new Error("NOT_RECEIVABLE");
+  const items=await tx.purchaseOrderItem.findMany({where:{purchaseOrderId:order.id}});
+  for(const item of items){const remaining=item.quantity-item.receivedQuantity;if(remaining<=0)continue;const product=await tx.product.findUnique({where:{id:item.productId},select:{stock:true,active:true}});if(!product||!product.active)throw new Error("PRODUCT_UNAVAILABLE");
    const updated=await tx.product.updateMany({where:{id:item.productId,active:true,stock:product.stock},data:{stock:{increment:remaining},cost:item.unitCost}});if(updated.count!==1)throw new Error("STOCK_CONFLICT");
    await tx.stockMovement.create({data:{productId:item.productId,userId:req.authUser!.id,quantity:remaining,beforeStock:product.stock,afterStock:product.stock+remaining,reason:"Purchase "+order.orderNumber}});
    await tx.purchaseOrderItem.update({where:{id:item.id},data:{receivedQuantity:{increment:remaining}}});
