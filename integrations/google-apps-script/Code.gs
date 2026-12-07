@@ -18,7 +18,22 @@ function doPost(e) {
       return json_({ ok: false, error: "Unauthorized." }, 401);
     }
 
-    if (payload.type === "email_otp") {\n      var recipient = safe_(payload.recipient, 254);\n      var code = safe_(payload.code, 6);\n      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(recipient) || !/^\\d{6}$/.test(code)) {\n        return json_({ ok: false, error: "Invalid OTP message." }, 400);\n      }\n      MailApp.sendEmail({ to: recipient, subject: "Your BizNexa verification code", body: "Your BizNexa verification code is " + code + ". It expires in " + safe_(payload.expiresInMinutes, 2) + " minutes. If you did not request this code, you can ignore this email.", name: "BizNexa" });\n      return json_({ ok: true }, 200);\n    }\n\n    var recipients = properties.getProperty("BIZNEXA_ALERT_RECIPIENTS");\n    if (!recipients) return json_({ ok: false, error: "Alert recipients are not configured." }, 503);\n    var to = recipients.split(",").map(function (value) { return value.trim(); })
+    if (payload.type === "email_otp") {
+      var recipient = safe_(payload.recipient, 254);
+      var code = safe_(payload.code, 6);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient) || !/^\d{6}$/.test(code)) {
+        return json_({ ok: false, error: "Invalid OTP message." }, 400);
+      }
+      MailApp.sendEmail({
+        to: recipient,
+        subject: "Your BizNexa verification code",
+        body: "Your BizNexa verification code is " + code + ". It expires in " + safe_(payload.expiresInMinutes, 2) + " minutes. If you did not request this code, you can ignore this email.",
+        name: "BizNexa"
+      });
+      return json_({ ok: true }, 200);
+    }
+
+    var recipients = properties.getProperty("BIZNEXA_ALERT_RECIPIENTS");\n    if (!recipients) return json_({ ok: false, error: "Alert recipients are not configured." }, 503);\n    var to = recipients.split(",").map(function (value) { return value.trim(); })
       .filter(function (value) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value); });
     if (!to.length) {
       return json_({ ok: false, error: "No valid alert recipient is configured." }, 400);
