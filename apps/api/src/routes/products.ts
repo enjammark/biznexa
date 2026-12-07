@@ -6,7 +6,7 @@ import { requireAuth, requireOwner } from "../middleware/auth.js";
 export const productsRouter = Router();
 
 const createProductSchema = z.object({
-  sku: z.string().trim().min(1).max(64),
+  sku: z.string().trim().min(1).max(64),\n  barcode: z.string().trim().max(120).optional(),\n  type: z.enum(["PRODUCT","SERVICE"]).default("PRODUCT"),
   name: z.string().trim().min(1).max(160),
   description: z.string().trim().max(1000).optional(),
   imageUrl: z.string().url().max(2048).optional(),
@@ -21,7 +21,7 @@ productsRouter.get("/", requireAuth, async (_req, res) => {
   try {
     const products = await prisma.product.findMany({
       where: { active: true },
-      select: { id: true, sku: true, name: true, description: true, imageUrl: true, price: true, stock: true, reorderAt: true, active: true, categoryId: true, category: { select: { id: true, name: true } }, createdAt: true, updatedAt: true },
+      select: { id: true, sku: true, barcode: true, type: true, name: true, description: true, imageUrl: true, price: true, cost: true, stock: true, reorderAt: true, active: true, categoryId: true, category: { select: { id: true, name: true } }, createdAt: true, updatedAt: true },
       orderBy: { name: "asc" },
       take: 250,
     });
