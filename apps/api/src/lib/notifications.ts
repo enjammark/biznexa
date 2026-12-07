@@ -31,9 +31,10 @@ export async function sendBusinessAlert(event: AlertEvent): Promise<void> {
       body: JSON.stringify({ token, ...event }),
       signal: AbortSignal.timeout(5000),
     });
-    if (!response.ok) {
+    const payload = await response.json().catch(() => null) as { result?: { ok?: boolean } } | null;
+    if (!response.ok || payload?.result?.ok !== true) {
       // Alert delivery is best-effort and must never roll back a completed sale or stock update.
-      process.stderr.write(`BizNexa alert delivery returned HTTP ${response.status}.\n`);
+      process.stderr.write(`BizNexa alert delivery failed (HTTP ${response.status}).\n`);
     }
   } catch {
     process.stderr.write("BizNexa alert delivery failed; the business transaction remains saved.\n");
