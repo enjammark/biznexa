@@ -9,6 +9,7 @@ import PurchasingPage from "./PurchasingPage";
 import OperationsPage from "./OperationsPage";
 import InvoicesPage from "./InvoicesPage";
 import SupportPage from "./SupportPage";
+import WarehousePage from "./WarehousePage";
 import LoginPage from "./LoginPage";
 import { Activity, BarChart3, Bell, Boxes, Truck, Wallet, ClipboardCheck, ChevronDown, CircleHelp, CreditCard, FileText, LayoutDashboard, LogOut, Package, Search, Settings, ShoppingCart, Sparkles, Users, Headset } from "lucide-react";
 
@@ -26,6 +27,7 @@ const links = [
   { label: "Overview", icon: LayoutDashboard },
   { label: "Point of sale", icon: ShoppingCart },
   { label: "Inventory", icon: Boxes },
+  { label: "Warehouse", icon: Boxes },
   { label: "Purchasing", icon: Truck },
   { label: "Operations", icon: ClipboardCheck },
   { label: "Invoices", icon: FileText },
@@ -91,7 +93,7 @@ export default function App() {
   const canManageBusiness = ["OWNER", "ADMIN"].includes(user.role);
   const visibleLinks = links.filter((item) => {
     if (!canManageBusiness && ["Products", "Customers", "Purchasing", "Operations", "Invoices"].includes(item.label)) return false;
-    if (item.label === "Inventory" || item.label === "Sales & reports" || item.label === "AI insights") return canSeeReports;
+    if (item.label === "Inventory" || item.label === "Warehouse" || item.label === "Sales & reports" || item.label === "AI insights") return canSeeReports;
     return true;
   });
   const maxRevenue = Math.max(1, ...(summary?.chart.map((day) => Number(day.revenue)) ?? [1]));
@@ -113,6 +115,7 @@ export default function App() {
       <section className="content">
         {page === "Invoices" ? <InvoicesPage /> :
          page === "Support centre" ? <SupportPage user={user} /> :
+         page === "Warehouse" ? <WarehousePage /> :
          page === "Operations" ? <OperationsPage /> :
          page === "Purchasing" ? <PurchasingPage /> :
          page === "Inventory" ? <InventoryPage /> :
