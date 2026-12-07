@@ -9,6 +9,7 @@ type CartLine={product:Product;quantity:number};
 type CompletedSale={receiptNumber:string;subtotal:string;vatRate:string;vatAmount:string;total:string;paymentMethod:string;createdAt:string;items:{quantity:number;unitPrice:string;lineTotal:string;product:{name:string;sku:string}}[]};
 
 export default function PosPage(){
+ const {t}=useLanguage();
   const [products,setProducts]=useState<Product[]>([]);
   const [customers,setCustomers]=useState<Customer[]>([]);
   const [settings,setSettings]=useState<Settings>({businessName:"My Business",currency:"BHD",vatRate:"10"});
