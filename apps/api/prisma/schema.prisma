@@ -28,7 +28,12 @@ enum PaymentMethod {
   SPLIT
 }
 
-enum ProductType {\n  PRODUCT\n  SERVICE\n}\n\nenum PurchaseOrderStatus {
+enum ProductType {
+  PRODUCT
+  SERVICE
+}
+
+enum PurchaseOrderStatus {
   DRAFT
   ORDERED
   PARTIALLY_RECEIVED
