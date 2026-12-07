@@ -106,7 +106,7 @@ supportRouter.post("/agents",requireAuth,requireOwner,async(req,res)=>{
   if(!parsed.success){res.status(400).json({error:"Enter a valid name, email, strong password and support role."});return;}
   try {
     const passwordHash=await bcrypt.hash(parsed.data.password,12);
-    const user=await prisma.user.create({data:{...parsed.data,email:parsed.data.email.toLowerCase(),passwordHash},select:{id:true,name:true,email:true,role:true,active:true}});
+    const user=await prisma.user.create({data:{name:parsed.data.name,email:parsed.data.email.toLowerCase(),role:parsed.data.role,passwordHash},select:{id:true,name:true,email:true,role:true,active:true}});
     res.status(201).json({data:user});
   } catch(error) {
     if(typeof error==="object"&&error!==null&&"code"in error&&error.code==="P2002"){res.status(409).json({error:"An account with this email already exists."});return;}
