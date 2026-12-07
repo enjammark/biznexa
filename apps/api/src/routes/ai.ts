@@ -5,7 +5,7 @@ import { requireAuth, requireOwner } from "../middleware/auth.js";
 
 export const aiRouter = Router();
 
-const baseUrl = () => (process.env.OLLAMA_BASE_URL || "http://localhost:11434").replace(/\\/+$/, "");
+const baseUrl = () => (process.env.OLLAMA_BASE_URL || "http://localhost:11434").replace(/\/+$/, "");
 const analystModel = () => process.env.OLLAMA_ANALYST_MODEL || process.env.OLLAMA_MODEL || "qwen2.5-coder:7b";
 const reviewerModel = () => process.env.OLLAMA_REVIEWER_MODEL || "qwen2.5:7b";
 const timeoutMs = () => {
