@@ -95,12 +95,13 @@ salesRouter.post("/", requireAuth, async (req, res) => {
       if (tenderTotalFils !== totalFils) throw new Error("PAYMENT_MISMATCH");
 
       for (const line of lines) {
+        const product = products.find((item) => item.id === line.productId)!;
+        if (product.type === "SERVICE") continue;
         const updated = await tx.product.updateMany({
           where: { id: line.productId, active: true, stock: { gte: line.quantity } },
           data: { stock: { decrement: line.quantity } },
         });
         if (updated.count !== 1) throw new Error("INSUFFICIENT_STOCK");
-        const product = products.find((item) => item.id === line.productId)!;
         await tx.stockMovement.create({
           data: {
             productId: line.productId,
