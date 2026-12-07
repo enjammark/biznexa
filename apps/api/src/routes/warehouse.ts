@@ -33,7 +33,7 @@ warehouseRouter.post("/transfers",requireAuth,requireOwner,async(req,res)=>{
     const fromBefore=source.quantity,toBefore=dest?.quantity??0;
     const moved=await tx.locationStock.updateMany({where:{id:source.id,quantity:{gte:line.quantity}},data:{quantity:{decrement:line.quantity}}});
     if(moved.count!==1)throw new Error("STOCK_CONFLICT");
-    await tx.locationStock.upsert({where:{locationId_productId:{locationId:to.id,productId:line.productId}},create:{locationId:to.id,productId:line.productId,quantity:line.quantity},update:{quantity:{increment:line.quantity}});
+    await tx.locationStock.upsert({where:{locationId_productId:{locationId:to.id,productId:line.productId}},create:{locationId:to.id,productId:line.productId,quantity:line.quantity},update:{quantity:{increment:line.quantity}}});
     items.push({productId:line.productId,quantity:line.quantity,fromBefore,fromAfter:fromBefore-line.quantity,toBefore,toAfter:toBefore+line.quantity});
    }
    return tx.warehouseTransfer.create({data:{transferNumber:"TRF-"+new Date().toISOString().slice(0,10).replace(/-/g,"")+"-"+randomUUID().slice(0,6).toUpperCase(),fromLocationId:from.id,toLocationId:to.id,createdById:req.authUser!.id,notes:p.data.notes||null,items:{create:items}},include:{fromLocation:true,toLocation:true,createdBy:{select:{name:true}},items:{include:{product:true}}}});
