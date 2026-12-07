@@ -142,6 +142,34 @@ salesRouter.get("/reports/summary", requireAuth, requireOwner, async (_req, res)
   }
 });
 
+
+salesRouter.get("/reports/export.csv", requireAuth, requireOwner, async (_req,res) => {
+  try {
+    const rows = await prisma.sale.findMany({
+      where: { status: "COMPLETED" },
+      include: { cashier: { select: { name: true } }, customer: { select: { name: true } }, items: { include: { product: { select: { name: true, sku: true } } } } },
+      orderBy: { createdAt: "desc" },
+      take: 10000,
+    });
+    const cell = (value: unknown) => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+    const lines = [["Receipt","Date","Cashier","Customer","Product SKU","Product","Quantity","Unit Price (BHD)","Line Total (BHD)","Subtotal (BHD)","VAT Rate (%)","VAT Amount (BHD)","Total (BHD)","Payment Method"].map(cell).join(",")];
+    for (const sale of rows) {
+      for (const item of sale.items) {
+        lines.push([
+          sale.receiptNumber, sale.createdAt.toISOString(), sale.cashier.name, sale.customer?.name ?? "",
+          item.product.sku, item.product.name, item.quantity, item.unitPrice.toString(), item.lineTotal.toString(),
+          sale.subtotal.toString(), sale.vatRate.toString(), sale.vatAmount.toString(), sale.total.toString(), sale.paymentMethod,
+        ].map(cell).join(","));
+      }
+    }
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", 'attachment; filename="biznexa-sales-report.csv"');
+    res.status(200).send("\uFEFF" + lines.join("\r\n"));
+  } catch {
+    res.status(503).json({ error: "Unable to export sales report." });
+  }
+});
+
 salesRouter.get("/", requireAuth, async (req, res) => {
   try {
     const where = req.authUser!.role === "OWNER" || req.authUser!.role === "ADMIN" || req.authUser!.role === "MANAGER"
