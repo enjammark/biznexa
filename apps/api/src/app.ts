@@ -18,6 +18,9 @@ import { supportRouter } from "./routes/support.js";
 import { warehouseRouter } from "./routes/warehouse.js";
 import { financeRouter } from "./routes/finance.js";
 import { exportsRouter } from "./routes/exports.js";
+import { modulesRouter } from "./routes/modules.js";
+import { integrationsRouter } from "./routes/integrations.js";
+import { marketplaceRouter } from "./routes/marketplace.js";
 
 export const app = express();
 const proxyHops = Number(process.env.TRUST_PROXY_HOPS || 0);
@@ -55,4 +58,7 @@ app.use("/api/support", supportRouter);
 app.use("/api/warehouse", warehouseRouter);
 app.use("/api/finance", financeRouter);
 app.use("/api/exports", exportsRouter);
+app.use("/api/modules", modulesRouter);
+app.use("/api/integrations", integrationsRouter);
+app.use("/api/marketplace", marketplaceRouter);
 app.use((_req, res) => res.status(404).json({ error: "Not found" }));
