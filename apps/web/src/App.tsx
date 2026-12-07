@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import ProductsPage from "./ProductsPage";
+import InventoryPage from "./InventoryPage";
 import PosPage from "./PosPage";
 import ReportsPage from "./ReportsPage";
 import CustomersPage from "./CustomersPage";
@@ -102,7 +103,8 @@ export default function App() {
     <main className="main">
       <header className="topbar"><div>Workspace <span>/</span> <b>{page}</b></div><div className="top-actions"><span className="api"><i className={api==="online"?"good":""}/>{api==="checking"?"Checking API":api==="online"?"API connected":"API offline"}</span><button aria-label="Search"><Search size={18}/></button><button aria-label="Notifications"><Bell size={18}/></button><div className="user-avatar">{user.name.slice(0,2).toUpperCase()}</div></div></header>
       <section className="content">
-        {page === "Products" || page === "Inventory" ? <ProductsPage /> :
+        {page === "Inventory" ? <InventoryPage /> :
+         page === "Products" ? <ProductsPage /> :
          page === "Point of sale" ? <PosPage /> :
          page === "Sales & reports" && canSeeReports ? <ReportsPage /> :
          page === "AI insights" && canSeeReports ? <AIInsightsPage /> :
