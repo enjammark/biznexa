@@ -18,7 +18,7 @@ const catalog=[
 async function ensureCatalog(){
  for(const item of catalog)await prisma.integrationConfig.upsert({where:{provider:item.provider},create:{provider:item.provider,name:item.name,metadata:{requiredSecrets:item.required}},update:{name:item.name,metadata:{requiredSecrets:item.required}}});
 }
-const updateSchema=z.object({enabled:z.boolean().optional(),endpoint:z.string().url().max(500).optional().nullable(),secretRef:z.string().trim().max(160).optional().nullable(),metadata:z.record(z.string(),z.unknown()).optional()});
+const updateSchema=z.object({enabled:z.boolean().optional(),endpoint:z.string().url().max(500).optional().nullable(),secretRef:z.string().trim().max(160).optional().nullable(),metadata:z.record(z.string(),z.string().max(500)).refine(v=>!Object.keys(v).some(k=>/secret|token|password|api.?key|credential/i.test(k)),{message:"Store secrets in environment variables, not integration metadata."}).optional()});
 integrationsRouter.get("/",requireAuth,requireOwner,async(_req,res)=>{
  try{
   await ensureCatalog();
@@ -29,6 +29,7 @@ integrationsRouter.get("/",requireAuth,requireOwner,async(_req,res)=>{
 integrationsRouter.patch("/:provider",requireAuth,requireOwner,async(req,res)=>{
  const p=updateSchema.safeParse(req.body);if(!p.success){res.status(400).json({error:"Invalid integration configuration.",details:p.error.flatten()});return;}
  const provider=String(req.params.provider).toUpperCase();if(!catalog.some(x=>x.provider===provider)){res.status(404).json({error:"Integration provider not found."});return;}
+ if(p.data.enabled===true){const item=catalog.find(x=>x.provider===provider);const missing=(item?.required||[]).filter(key=>!process.env[key]);if(missing.length){res.status(400).json({error:"Cannot enable an integration until its required environment variables are configured.",missing});return;}}
  if(p.data.endpoint){try{const url=new URL(p.data.endpoint);if(url.protocol!=="https:"&&url.hostname!=="localhost"&&url.hostname!=="127.0.0.1"){res.status(400).json({error:"Integration endpoints must use HTTPS."});return;}if(url.username||url.password){res.status(400).json({error:"Do not put credentials in integration URLs. Use environment secrets."});return;}}catch{res.status(400).json({error:"Invalid integration endpoint."});return;}}
  try{const data=await prisma.integrationConfig.update({where:{provider:provider as never},data:{...p.data,status:"CONFIGURED",lastError:null,createdById:req.authUser!.id}});res.json({data});}
  catch{res.status(503).json({error:"Integration settings could not be saved."});}
