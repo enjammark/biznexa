@@ -8,6 +8,7 @@ import { categoriesRouter } from "./routes/categories.js";
 import { customersRouter } from "./routes/customers.js";
 import { aiRouter } from "./routes/ai.js";
 import { productsRouter } from "./routes/products.js";
+import { dashboardRouter } from "./routes/dashboard.js";
 
 export const app = express();
 app.use(helmet());
@@ -20,6 +21,7 @@ app.get("/api/health", (_req, res) => {
 });
 app.get("/api", (_req, res) => res.json({ name: "BizNexa API", version: "0.1.0" }));
 app.use("/api/auth", authRouter);
+app.use("/api/dashboard", dashboardRouter);
 app.use("/api/categories", categoriesRouter);
 app.use("/api/customers", customersRouter);
 app.use("/api/ai", aiRouter);
