@@ -65,6 +65,7 @@ model User {
   attendanceRecords Attendance[] @relation("AttendanceUser")
   createdTasks WorkTask[] @relation("TaskCreator")
   assignedTasks WorkTask[] @relation("TaskAssignee")
+  createdInvoices Invoice[]
 }
 
 model Category {
@@ -92,6 +93,7 @@ model Product {
   saleItems      SaleItem[]
   stockMovements StockMovement[]
   purchaseOrderItems PurchaseOrderItem[]
+  invoiceItems InvoiceItem[]
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 
@@ -105,6 +107,7 @@ model Customer {
   email     String?
   phone     String?
   sales     Sale[]
+  invoices  Invoice[]
   createdAt DateTime @default(now())
 }
 
