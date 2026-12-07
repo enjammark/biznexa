@@ -76,6 +76,12 @@ model User {
   supportTicketsCreated SupportTicket[] @relation("SupportTicketCreator")
   supportTicketsAssigned SupportTicket[] @relation("SupportTicketAssignee")
   supportMessages SupportMessage[]
+  createdIntegrations IntegrationConfig[] @relation("IntegrationCreator")
+  submittedAddons MarketplaceAddon[] @relation("AddonSubmitter")
+  reviewedAddons MarketplaceAddon[] @relation("AddonReviewer")
+  installedAddons InstalledAddon[] @relation("AddonInstaller")
+  addonRatings AddonRating[]
+  createdBusinessModules BusinessModule[] @relation("BusinessModuleCreator")
 }
 
 model Category {
@@ -281,6 +287,7 @@ model BusinessSettings {
   currency     String   @default("BHD") @db.VarChar(3)
   vatRate      Decimal  @default(10) @db.Decimal(5, 2)
   timezone     String   @default("Asia/Bahrain") @db.VarChar(80)
+  businessType String   @default("RETAIL") @db.VarChar(32)
   supportHours Json     @default("{}")
   updatedAt    DateTime @updatedAt
 }
@@ -594,4 +601,123 @@ model AuthRateLimit {
   count       Int      @default(0)
   updatedAt   DateTime @updatedAt
   @@index([updatedAt])
+}
+
+
+enum IntegrationProvider {
+  WHATSAPP
+  GOOGLE_APPS_SCRIPT
+  GOOGLE_SIGN_IN
+  OLLAMA
+  PAYMENT_GATEWAY
+  BANK_FEED
+  ECOMMERCE
+  DELIVERY
+  GENERIC_WEBHOOK
+}
+
+enum IntegrationConnectionStatus {
+  NOT_CONFIGURED
+  CONFIGURED
+  CONNECTED
+  ERROR
+}
+
+enum AddonPricing {
+  FREE
+  PAID
+}
+
+enum AddonReviewStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  REJECTED
+}
+
+model IntegrationConfig {
+  id           String                     @id @default(cuid())
+  provider     IntegrationProvider        @unique
+  name         String                     @db.VarChar(120)
+  enabled      Boolean                    @default(false)
+  status       IntegrationConnectionStatus @default(NOT_CONFIGURED)
+  endpoint     String?                    @db.VarChar(500)
+  metadata     Json                       @default("{}")
+  secretRef    String?                    @db.VarChar(160)
+  lastTestedAt DateTime?
+  lastError    String?                    @db.VarChar(500)
+  createdById  String?
+  createdBy    User?                      @relation("IntegrationCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt    DateTime                   @default(now())
+  updatedAt    DateTime                   @updatedAt
+  @@index([enabled, status])
+}
+
+model MarketplaceAddon {
+  id                String          @id @default(cuid())
+  slug              String          @unique @db.VarChar(100)
+  name              String          @db.VarChar(120)
+  description       String          @db.VarChar(1000)
+  publisher         String          @db.VarChar(120)
+  version           String          @db.VarChar(32)
+  category          String          @db.VarChar(64)
+  pricing           AddonPricing    @default(FREE)
+  priceAmount       Decimal?        @db.Decimal(12, 3)
+  currency          String          @default("BHD") @db.VarChar(3)
+  packageUrl        String          @db.VarChar(500)
+  checksum          String          @db.VarChar(64)
+  signature         String          @db.VarChar(1000)
+  signatureVerified Boolean         @default(false)
+  permissions       Json
+  compatibility     Json
+  status            AddonReviewStatus @default(DRAFT)
+  submittedById     String
+  submittedBy       User             @relation("AddonSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
+  reviewedById      String?
+  reviewedBy        User?            @relation("AddonReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  approvedAt        DateTime?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  installed         InstalledAddon?
+  ratings           AddonRating[]
+  @@index([status, category])
+}
+
+model InstalledAddon {
+  id          String          @id @default(cuid())
+  addonId     String          @unique
+  addon       MarketplaceAddon @relation(fields: [addonId], references: [id], onDelete: Cascade)
+  enabled     Boolean         @default(true)
+  settings    Json            @default("{}")
+  installedById String
+  installedBy User            @relation("AddonInstaller", fields: [installedById], references: [id], onDelete: Restrict)
+  installedAt DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+model AddonRating {
+  id        String          @id @default(cuid())
+  addonId   String
+  addon     MarketplaceAddon @relation(fields: [addonId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating    Int
+  review    String?         @db.VarChar(500)
+  createdAt DateTime        @default(now())
+  @@unique([addonId, userId])
+  @@index([addonId, createdAt])
+}
+
+model BusinessModule {
+  id          String   @id @default(cuid())
+  key         String   @unique @db.VarChar(48)
+  name        String   @db.VarChar(120)
+  enabled     Boolean  @default(true)
+  recommended Boolean  @default(false)
+  core        Boolean  @default(false)
+  createdById String?
+  createdBy   User?    @relation("BusinessModuleCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@index([enabled, recommended])
 }
