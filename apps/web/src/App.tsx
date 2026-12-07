@@ -126,8 +126,8 @@ export default function App() {
       <p className="nav-label">{t("WORKSPACE")}</p>
       <nav>{visibleLinks.map(({label,icon:Icon}) => <button key={label} className={page===label?"nav-item active":"nav-item"} onClick={()=>setPage(label)}><Icon size={18}/>{t(label)}</button>)}</nav>
       <div className="side-bottom">
-        <button className="nav-item"><Settings size={18}/>{t("Settings")}</button>
-        <button className="nav-item"><CircleHelp size={18}/>{t("Help centre")}</button>
+        {canManageBusiness&&<button className="nav-item" onClick={()=>setPage("Extensions & integrations")}><Settings size={18}/>{t("Settings")}</button>}
+        <button className="nav-item" onClick={()=>setPage("Support centre")}><CircleHelp size={18}/>{t("Help centre")}</button>
         <div className="user"><div className="user-avatar">{user.name.slice(0,2).toUpperCase()}</div><span><b>{user.name}</b><small>{user.role.toLowerCase()}</small></span><button className="logout-button" onClick={()=>void logout()} aria-label={t("Sign out")} title={t("Sign out")}><LogOut size={16}/></button></div>
       </div>
     </aside>
