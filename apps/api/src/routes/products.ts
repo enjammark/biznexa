@@ -7,7 +7,8 @@ export const productsRouter = Router();
 
 const createProductSchema = z.object({
   sku: z.string().trim().min(1).max(64),
-  barcode: z.string().trim().max(120).optional(),\n  type: z.enum(["PRODUCT","SERVICE"]).default("PRODUCT"),
+  barcode: z.string().trim().max(120).optional(),
+  type: z.enum(["PRODUCT","SERVICE"]).default("PRODUCT"),
   name: z.string().trim().min(1).max(160),
   description: z.string().trim().max(1000).optional(),
   imageUrl: z.string().url().max(2048).optional(),
