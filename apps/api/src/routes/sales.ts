@@ -62,7 +62,7 @@ salesRouter.post("/", requireAuth, async (req, res) => {
     return;
   }
 
-  const vatRate = parsed.data.vatRate ?? Number(process.env.VAT_RATE_PERCENT ?? 10);
+  let vatRate = Number(process.env.VAT_RATE_PERCENT ?? 10);\n  let businessCurrency = process.env.DEFAULT_CURRENCY ?? "BHD";\n  try { const settings = await prisma.businessSettings.upsert({ where: { id: "default" }, create: { id: "default", currency: businessCurrency, vatRate: new Prisma.Decimal(vatRate.toFixed(2)) }, update: {} }); vatRate = Number(settings.vatRate); businessCurrency = settings.currency; } catch { res.status(503).json({ error: "Business tax and currency settings are unavailable." }); return; }
   if (!Number.isFinite(vatRate) || vatRate < 0 || vatRate > 100) {
     res.status(500).json({ error: "VAT_RATE_PERCENT configuration must be between 0 and 100." });
     return;
@@ -132,7 +132,7 @@ salesRouter.post("/", requireAuth, async (req, res) => {
       }) };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
-    void sendBusinessAlert({ type: "sale_completed", sale: { receiptNumber: sale.receiptNumber, total: sale.total.toString(), currency: process.env.DEFAULT_CURRENCY ?? "BHD", paymentMethod: sale.paymentMethod, itemCount: sale.items.reduce((sum, item) => sum + item.quantity, 0), occurredAt: sale.createdAt.toISOString() } });
+    void sendBusinessAlert({ type: "sale_completed", sale: { receiptNumber: sale.receiptNumber, total: sale.total.toString(), currency: businessCurrency, paymentMethod: sale.paymentMethod, itemCount: sale.items.reduce((sum, item) => sum + item.quantity, 0), occurredAt: sale.createdAt.toISOString() } });
     for (const product of sale.lowStockAlerts) void sendBusinessAlert({ type: "low_stock", product: { ...product, occurredAt: new Date().toISOString() } });
     const { lowStockAlerts: _lowStockAlerts, ...publicSale } = sale;
     res.status(201).json({ data: publicSale });
