@@ -1,6 +1,6 @@
 export function normalizeE164(value: string) {
-  const normalized = value.replace(/[\\s().-]/g, "");
-  if (!/^\\+[1-9]\\d{7,14}$/.test(normalized)) {
+  const normalized = value.replace(/[\s().-]/g, "");
+  if (!/^\+[1-9]\d{7,14}$/.test(normalized)) {
     throw new Error("Enter a phone number in international E.164 format, for example +973XXXXXXXX.");
   }
   return normalized;
@@ -12,17 +12,17 @@ export async function sendWhatsAppOtp(phone: string, code: string) {
   const version = (process.env.WHATSAPP_GRAPH_API_VERSION || "v27.0").trim();
   const template = (process.env.WHATSAPP_OTP_TEMPLATE_NAME || "biznexa_otp").trim();
   const language = (process.env.WHATSAPP_OTP_TEMPLATE_LANGUAGE || "en_US").trim();
-  if (!token || !phoneNumberId || !/^v\\d+\\.\\d+$/.test(version) || !/^[a-z0-9_]+$/i.test(template)) {
+  if (!token || !phoneNumberId || !/^v\d+\.\d+$/.test(version) || !/^[a-z0-9_]+$/i.test(template)) {
     throw new Error("Meta WhatsApp Cloud API is not configured.");
   }
-  const response = await fetch(`https://graph.facebook.com/${version}/${encodeURIComponent(phoneNumberId)}/messages`, {
+  const response = await fetch(\`https://graph.facebook.com/\${version}/\${encodeURIComponent(phoneNumberId)}/messages\`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    headers: { Authorization: \`Bearer \${token}\`, "Content-Type": "application/json" },
     signal: AbortSignal.timeout(10000),
     body: JSON.stringify({
       messaging_product: "whatsapp",
       recipient_type: "individual",
-      to: phone.replace(/^\\+/, ""),
+      to: phone.replace(/^\+/, ""),
       type: "template",
       template: {
         name: template,
