@@ -6,8 +6,9 @@ import ReportsPage from "./ReportsPage";
 import CustomersPage from "./CustomersPage";
 import AIInsightsPage from "./AIInsightsPage";
 import PurchasingPage from "./PurchasingPage";
+import OperationsPage from "./OperationsPage";
 import LoginPage from "./LoginPage";
-import { Activity, BarChart3, Bell, Boxes, Truck, ChevronDown, CircleHelp, CreditCard, LayoutDashboard, LogOut, Package, Search, Settings, ShoppingCart, Sparkles, Users } from "lucide-react";
+import { Activity, BarChart3, Bell, Boxes, Truck, Wallet, ClipboardCheck, ChevronDown, CircleHelp, CreditCard, LayoutDashboard, LogOut, Package, Search, Settings, ShoppingCart, Sparkles, Users } from "lucide-react";
 
 type User = { id: string; name: string; email: string; role: string };
 type DashboardSummary = {
@@ -24,6 +25,7 @@ const links = [
   { label: "Point of sale", icon: ShoppingCart },
   { label: "Inventory", icon: Boxes },
   { label: "Purchasing", icon: Truck },
+  { label: "Operations", icon: ClipboardCheck },
   { label: "Products", icon: Package },
   { label: "Customers", icon: Users },
   { label: "Sales & reports", icon: BarChart3 },
@@ -84,7 +86,7 @@ export default function App() {
   const canSeeReports = ["OWNER", "ADMIN", "MANAGER"].includes(user.role);
   const canManageBusiness = ["OWNER", "ADMIN"].includes(user.role);
   const visibleLinks = links.filter((item) => {
-    if (!canManageBusiness && ["Products", "Customers", "Purchasing"].includes(item.label)) return false;
+    if (!canManageBusiness && ["Products", "Customers", "Purchasing", "Operations"].includes(item.label)) return false;
     if (item.label === "Inventory" || item.label === "Sales & reports" || item.label === "AI insights") return canSeeReports;
     return true;
   });
@@ -105,7 +107,8 @@ export default function App() {
     <main className="main">
       <header className="topbar"><div>Workspace <span>/</span> <b>{page}</b></div><div className="top-actions"><span className="api"><i className={api==="online"?"good":""}/>{api==="checking"?"Checking API":api==="online"?"API connected":"API offline"}</span><button aria-label="Search"><Search size={18}/></button><button aria-label="Notifications"><Bell size={18}/></button><div className="user-avatar">{user.name.slice(0,2).toUpperCase()}</div></div></header>
       <section className="content">
-        {page === "Purchasing" ? <PurchasingPage /> :
+        {page === "Operations" ? <OperationsPage /> :
+         page === "Purchasing" ? <PurchasingPage /> :
          page === "Inventory" ? <InventoryPage /> :
          page === "Products" ? <ProductsPage /> :
          page === "Point of sale" ? <PosPage /> :
