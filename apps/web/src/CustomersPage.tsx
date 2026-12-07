@@ -8,20 +8,20 @@ export default function CustomersPage(){
  async function load(){setLoading(true);setError("");try{const r=await fetch("/api/customers?q="+encodeURIComponent(query));const b=await r.json();if(!r.ok)throw new Error(b.error??"Could not load customers");setItems(b.data);}catch(e){setError(e instanceof Error?e.message:"Could not load customers");}finally{setLoading(false);}}
  useEffect(()=>{const handle=setTimeout(()=>void load(),180);return()=>clearTimeout(handle);},[query]);
   function exportCsv() {
-  const safe = (value: unknown) => {
-    const raw = String(value ?? "");
-    const protectedValue = /^[=+\\-@\\t\\r]/.test(raw) ? "'" + raw : raw;
-    return "\"" + protectedValue.replace(/"/g, "\"\"") + "\"";
-  };
-  const rows = [["Name", "Email", "Phone", "Added"], ...items.map(c => [c.name, c.email ?? "", c.phone ?? "", c.createdAt])];
-  const csv = "\\uFEFF" + rows.map(row => row.map(safe).join(",")).join("\\r\\n");
-  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "biznexa-customers.csv";
-  link.click();
-  URL.revokeObjectURL(url);
- }
+    const safe = (value: unknown) => {
+      const raw = String(value ?? "");
+      const protectedValue = ["=", "+", "-", "@", "\t", "\r"].includes(raw[0] ?? "") ? "'" + raw : raw;
+      return "\"" + protectedValue.replace(/"/g, "\"\"") + "\"";
+    };
+    const rows = [["Name", "Email", "Phone", "Added"], ...items.map(c => [c.name, c.email ?? "", c.phone ?? "", c.createdAt])];
+    const csv = "\uFEFF" + rows.map(row => row.map(safe).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "biznexa-customers.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
  async function submit(e:FormEvent){e.preventDefault();setSaving(true);setFormError("");try{const r=await fetch("/api/customers",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(form)});const b=await r.json();if(!r.ok)throw new Error(b.error??"Could not create customer");setForm({name:"",email:"",phone:""});setOpen(false);await load();}catch(e){setFormError(e instanceof Error?e.message:"Could not create customer");}finally{setSaving(false);}}
  return <section className="module-page"><div className="module-heading"><div><p className="eyebrow">RELATIONSHIPS</p><h2>Customers</h2><p>Keep customer contact details organised for your sales.</p></div><button className="primary" onClick={()=>setOpen(!open)}><Plus size={16}/> Add customer</button></div>
  {open&&<form className="product-form" onSubmit={submit}><div className="form-title"><b>New customer</b><span>Capture a name and optional contact details.</span></div><div className="form-grid"><label>Customer name<input required minLength={2} maxLength={120} value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label><label>Email<input type="email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/></label><label>Phone<input type="tel" maxLength={32} value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})}/></label></div>{formError&&<p className="inline-error">{formError}</p>}<div className="form-actions"><button type="button" className="secondary" onClick={()=>setOpen(false)}>Cancel</button><button className="primary" disabled={saving}>{saving?"Saving…":"Save customer"}</button></div></form>}
