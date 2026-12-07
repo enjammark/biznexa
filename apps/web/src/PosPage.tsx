@@ -2,11 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { Minus, Plus, Search, ShoppingCart, Trash2 } from "lucide-react";
 
 type Product={id:string;sku:string;name:string;imageUrl?:string|null;price:string;stock:number};
+type Customer={id:string;name:string;email:string|null};
 type CartLine={product:Product;quantity:number};
 type CompletedSale={receiptNumber:string;subtotal:string;vatRate:string;vatAmount:string;total:string;paymentMethod:string;createdAt:string;items:{quantity:number;unitPrice:string;lineTotal:string;product:{name:string;sku:string}}[]};
 
 export default function PosPage(){
   const [products,setProducts]=useState<Product[]>([]);
+  const [customers,setCustomers]=useState<Customer[]>([]);
+  const [customerId,setCustomerId]=useState("");
   const [cart,setCart]=useState<CartLine[]>([]);
   const [query,setQuery]=useState("");
   const [paymentMethod,setPaymentMethod]=useState("CASH");
@@ -37,7 +40,7 @@ export default function PosPage(){
   async function checkout(){
     setBusy(true);setError("");setMessage("");
     try{
-      const response=await fetch("/api/sales",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items:cart.map(x=>({productId:x.product.id,quantity:x.quantity})),paymentMethod})});
+      const response=await fetch("/api/sales",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items:cart.map(x=>({productId:x.product.id,quantity:x.quantity})),paymentMethod,customerId:customerId||undefined})});
       const body=await response.json();if(!response.ok)throw new Error(body.error??"Checkout failed");
       setLastSale(body.data as CompletedSale);
       setMessage("Sale completed · Receipt "+body.data.receiptNumber+" · BD "+Number(body.data.total).toFixed(3));
@@ -54,7 +57,7 @@ export default function PosPage(){
       <div className="cart-lines">{cart.map(line=><div className="cart-line" key={line.product.id}><div className="cart-line-name"><b>{line.product.name}</b><small>BD {Number(line.product.price).toFixed(3)} each</small></div><div className="qty-control"><button onClick={()=>change(line.product.id,-1)} aria-label="Decrease"><Minus size={12}/></button><span>{line.quantity}</span><button onClick={()=>change(line.product.id,1)} disabled={line.quantity>=line.product.stock} aria-label="Increase"><Plus size={12}/></button></div><b className="line-total">BD {fmt(Math.round(Number(line.product.price)*1000)*line.quantity)}</b><button className="remove-line" onClick={()=>setCart(old=>old.filter(x=>x.product.id!==line.product.id))} aria-label="Remove"><Trash2 size={14}/></button></div>)}
       {!cart.length&&<div className="cart-empty"><ShoppingCart size={25}/><b>Your bill is empty</b><p>Select products to start a sale.</p></div>}</div>
       <div className="cart-summary"><div><span>Subtotal</span><b>BD {fmt(subtotal)}</b></div><div><span>VAT ({vatRate}%)</span><b>BD {fmt(vat)}</b></div><div className="cart-total"><span>Total due</span><strong>BD {fmt(subtotal+vat)}</strong></div>
-      <label className="payment-label">Payment method<select value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value)}><option value="CASH">Cash</option><option value="CARD">Card / POS terminal</option><option value="BANK_TRANSFER">Bank transfer</option><option value="SPLIT">Split payment</option></select></label>
+      <label className="payment-label">Customer (optional)<select value={customerId} onChange={e=>setCustomerId(e.target.value)}><option value="">Walk-in customer</option>{customers.map(c=><option key={c.id} value={c.id}>{c.name}{c.email?" · "+c.email:""}</option>)}</select></label><label className="payment-label">Payment method<select value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value)}><option value="CASH">Cash</option><option value="CARD">Card / POS terminal</option><option value="BANK_TRANSFER">Bank transfer</option><option value="SPLIT">Split payment</option></select></label>
       <button className="primary checkout-button" disabled={!cart.length||busy} onClick={()=>void checkout()}>{busy?"Processing…":"Complete sale · BD "+fmt(subtotal+vat)}</button>
       <small className="checkout-note">Totals and stock deductions are verified on the server.</small></div>
     </aside></div>
