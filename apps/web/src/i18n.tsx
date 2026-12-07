@@ -228,7 +228,30 @@ const ar:Record<string,string>={
 "Create invoice":"إنشاء فاتورة",
 "Save draft invoice":"حفظ مسودة الفاتورة",
 "Record a cashbook transaction":"تسجيل معاملة في دفتر النقدية",
-"Location":"الموقع"
+"Location":"الموقع",
+"Export Excel":"تصدير Excel",
+"Sign in to BizNexa":"تسجيل الدخول إلى BizNexa",
+"Verification method":"طريقة التحقق",
+"WhatsApp phone number (international format)":"رقم واتساب (بالصيغة الدولية)",
+"Manage your business with clarity and confidence.":"أدر نشاطك التجاري بوضوح وثقة.",
+"Create a staff account using email or WhatsApp verification.":"أنشئ حساب موظف باستخدام البريد الإلكتروني أو واتساب.",
+"Enter the six-digit code sent to ":"أدخل رمز التحقق المكون من ستة أرقام المرسل إلى ",
+"Email OTP":"رمز البريد الإلكتروني",
+"WhatsApp OTP":"رمز واتساب",
+"Enter your password":"أدخل كلمة المرور",
+"At least 12 characters":"12 حرفاً على الأقل",
+"Add customer":"إضافة عميل",
+"Manage customer records and contact details.":"إدارة سجلات العملاء وبيانات الاتصال.",
+"Suppliers":"الموردون",
+"Add supplier":"إضافة مورد",
+"Purchase orders":"أوامر الشراء",
+"New purchase order":"أمر شراء جديد",
+"Receive stock":"استلام المخزون",
+"Tasks":"المهام",
+"Staff":"الموظفون",
+"Attendance":"الحضور",
+"Expenses":"المصروفات",
+"Generate insights":"إنشاء رؤى"
 };
 const en:Record<string,string>={};
 type LanguageContextValue={language:Language;setLanguage:(language:Language)=>void;t:(value:string)=>string};
