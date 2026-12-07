@@ -69,6 +69,7 @@ model User {
   createdTasks WorkTask[] @relation("TaskCreator")
   assignedTasks WorkTask[] @relation("TaskAssignee")
   createdInvoices Invoice[]
+  createdWarehouseTransfers WarehouseTransfer[]
   supportTicketsCreated SupportTicket[] @relation("SupportTicketCreator")
   supportTicketsAssigned SupportTicket[] @relation("SupportTicketAssignee")
   supportMessages SupportMessage[]
@@ -100,6 +101,8 @@ model Product {
   stockMovements StockMovement[]
   purchaseOrderItems PurchaseOrderItem[]
   invoiceItems InvoiceItem[]
+  locationStocks LocationStock[]
+  warehouseTransferItems WarehouseTransferItem[]
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 
@@ -416,4 +419,69 @@ model SupportMessage {
   isInternal  Boolean           @default(false)
   createdAt   DateTime          @default(now())
   @@index([ticketId, createdAt])
+}
+
+
+enum WarehouseTransferStatus {
+  COMPLETED
+  CANCELLED
+}
+
+model Location {
+  id          String   @id @default(cuid())
+  code        String   @unique @db.VarChar(24)
+  name        String   @db.VarChar(120)
+  address     String?  @db.VarChar(500)
+  isDefault   Boolean  @default(false)
+  active      Boolean  @default(true)
+  stocks      LocationStock[]
+  outgoingTransfers WarehouseTransfer[] @relation("TransferFrom")
+  incomingTransfers WarehouseTransfer[] @relation("TransferTo")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@index([active, name])
+}
+
+model LocationStock {
+  id          String   @id @default(cuid())
+  locationId  String
+  location    Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity    Int      @default(0)
+  updatedAt   DateTime @updatedAt
+  @@unique([locationId, productId])
+  @@index([productId])
+}
+
+model WarehouseTransfer {
+  id             String                  @id @default(cuid())
+  transferNumber String                  @unique
+  status         WarehouseTransferStatus @default(COMPLETED)
+  fromLocationId String
+  fromLocation   Location                @relation("TransferFrom", fields: [fromLocationId], references: [id], onDelete: Restrict)
+  toLocationId   String
+  toLocation     Location                @relation("TransferTo", fields: [toLocationId], references: [id], onDelete: Restrict)
+  createdById    String
+  createdBy      User                    @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  notes          String?                 @db.VarChar(500)
+  items          WarehouseTransferItem[]
+  createdAt      DateTime                @default(now())
+  @@index([fromLocationId, createdAt])
+  @@index([toLocationId, createdAt])
+}
+
+model WarehouseTransferItem {
+  id             String            @id @default(cuid())
+  transferId     String
+  transfer       WarehouseTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+  productId      String
+  product        Product           @relation(fields: [productId], references: [id], onDelete: Restrict)
+  quantity       Int
+  fromBefore     Int
+  fromAfter      Int
+  toBefore       Int
+  toAfter        Int
+  @@unique([transferId, productId])
+  @@index([productId])
 }
