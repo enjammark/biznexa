@@ -9,6 +9,9 @@ CREATE TABLE "Location" (
 CREATE UNIQUE INDEX "Location_code_key" ON "Location"("code");
 CREATE INDEX "Location_active_name_idx" ON "Location"("active","name");
 
+ALTER TABLE "Sale" ADD COLUMN "locationId" TEXT;
+ALTER TABLE "StockMovement" ADD COLUMN "locationId" TEXT;
+
 CREATE TABLE "LocationStock" (
  "id" TEXT NOT NULL, "locationId" TEXT NOT NULL, "productId" TEXT NOT NULL,
  "quantity" INTEGER NOT NULL DEFAULT 0, "updatedAt" TIMESTAMP(3) NOT NULL,
@@ -16,6 +19,8 @@ CREATE TABLE "LocationStock" (
 );
 CREATE UNIQUE INDEX "LocationStock_locationId_productId_key" ON "LocationStock"("locationId","productId");
 CREATE INDEX "LocationStock_productId_idx" ON "LocationStock"("productId");
+ALTER TABLE "Sale" ADD CONSTRAINT "Sale_locationId_fkey" FOREIGN KEY ("locationId") REFERENCES "Location"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "StockMovement" ADD CONSTRAINT "StockMovement_locationId_fkey" FOREIGN KEY ("locationId") REFERENCES "Location"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 ALTER TABLE "LocationStock" ADD CONSTRAINT "LocationStock_locationId_fkey" FOREIGN KEY ("locationId") REFERENCES "Location"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE "LocationStock" ADD CONSTRAINT "LocationStock_productId_fkey" FOREIGN KEY ("productId") REFERENCES "Product"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
