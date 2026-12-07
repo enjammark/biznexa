@@ -3,7 +3,7 @@ import { Minus, Plus, Search, ShoppingCart, Trash2 } from "lucide-react";
 
 type Product={id:string;sku:string;barcode?:string|null;type:"PRODUCT"|"SERVICE";name:string;imageUrl?:string|null;price:string;stock:number};
 type Customer={id:string;name:string;email:string|null};
-type Settings={businessName:string;currency:string;vatRate:string};
+type Settings={businessName:string;currency:string;vatRate:string};type Location={id:string;code:string;name:string;isDefault:boolean};
 type TenderMethod="CASH"|"CARD"|"BANK_TRANSFER";
 type CartLine={product:Product;quantity:number};
 type CompletedSale={receiptNumber:string;subtotal:string;vatRate:string;vatAmount:string;total:string;paymentMethod:string;createdAt:string;items:{quantity:number;unitPrice:string;lineTotal:string;product:{name:string;sku:string}}[]};
@@ -13,6 +13,8 @@ export default function PosPage(){
   const [customers,setCustomers]=useState<Customer[]>([]);
   const [settings,setSettings]=useState<Settings>({businessName:"My Business",currency:"BHD",vatRate:"10"});
   const [customerId,setCustomerId]=useState("");
+  const [locations,setLocations]=useState<Location[]>([]);
+  const [locationId,setLocationId]=useState("");
   const [cart,setCart]=useState<CartLine[]>([]);
   const [query,setQuery]=useState("");
   const [paymentMethod,setPaymentMethod]=useState("CASH");
@@ -26,10 +28,26 @@ export default function PosPage(){
   const currency=settings.currency;
   const money=(value:number|string)=>`${currency} ${Number(value).toFixed(3)}`;
 
-  async function load(){
+  async function load(preferredLocationId?:string){
     setLoading(true);setError("");
-    try{const [r,c,s]=await Promise.all([fetch("/api/products",{credentials:"include"}),fetch("/api/customers",{credentials:"include"}),fetch("/api/operations/settings",{credentials:"include"})]);const [b,cb,sb]=await Promise.all([r.json(),c.json(),s.json()]);if(!r.ok)throw new Error(b.error??"Could not load products");if(!c.ok)throw new Error(cb.error??"Could not load customers");if(!s.ok)throw new Error(sb.error??"Could not load business settings");setProducts(b.data);setCustomers(cb.data);setSettings(sb.data);}
-    catch(e){setError(e instanceof Error?e.message:"Could not load products");}
+    try{
+      const [r,c,s,l]=await Promise.all([fetch("/api/products",{credentials:"include"}),fetch("/api/customers",{credentials:"include"}),fetch("/api/operations/settings",{credentials:"include"}),fetch("/api/warehouse/locations",{credentials:"include"})]);
+      const [b,cb,sb,lb]=await Promise.all([r.json(),c.json(),s.json(),l.json()]);
+      if(!r.ok)throw new Error(b.error??"Could not load products");
+      if(!c.ok)throw new Error(cb.error??"Could not load customers");
+      if(!s.ok)throw new Error(sb.error??"Could not load business settings");
+      if(!l.ok)throw new Error(lb.error??"Could not load warehouse locations");
+      const locs=lb.data as Location[];setLocations(locs);
+      const target=preferredLocationId||locationId||locs.find(x=>x.isDefault)?.id||locs[0]?.id||"";
+      setLocationId(target);
+      if(target){
+        const sr=await fetch("/api/warehouse/locations/"+target+"/stocks",{credentials:"include"});const sb2=await sr.json();
+        if(!sr.ok)throw new Error(sb2.error??"Could not load location stock");
+        const quantities=new Map((sb2.data as {productId:string;quantity:number}[]).map(x=>[x.productId,x.quantity]));
+        setProducts((b.data as Product[]).map(p=>({...p,stock:p.type==="PRODUCT"?(quantities.get(p.id)??0):0})));
+      }else setProducts(b.data);
+      setCustomers(cb.data);setSettings(sb.data);
+    }catch(e){setError(e instanceof Error?e.message:"Could not load products");}
     finally{setLoading(false);}
   }
   useEffect(()=>{void load();},[]);
@@ -46,11 +64,11 @@ export default function PosPage(){
   async function checkout(){
     setBusy(true);setError("");setMessage("");
     try{
-      const response=await fetch("/api/sales",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items:cart.map(x=>({productId:x.product.id,quantity:x.quantity})),paymentMethod,customerId:customerId||undefined,payments:paymentMethod==="SPLIT"?splitTenders.map(t=>({method:t.method,amount:Number(t.amount)})):undefined})});
+      const response=await fetch("/api/sales",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items:cart.map(x=>({productId:x.product.id,quantity:x.quantity})),paymentMethod,customerId:customerId||undefined,locationId:locationId||undefined,payments:paymentMethod==="SPLIT"?splitTenders.map(t=>({method:t.method,amount:Number(t.amount)})):undefined})});
       const body=await response.json();if(!response.ok)throw new Error(body.error??"Checkout failed");
       setLastSale(body.data as CompletedSale);
       setMessage("Sale completed · Receipt "+body.data.receiptNumber+" · "+money(body.data.total));
-      setCart([]);await load();
+      setCart([]);await load(locationId);
     }catch(e){setError(e instanceof Error?e.message:"Checkout failed");}
     finally{setBusy(false);}
   }
@@ -63,7 +81,7 @@ export default function PosPage(){
       <div className="cart-lines">{cart.map(line=><div className="cart-line" key={line.product.id}><div className="cart-line-name"><b>{line.product.name}</b><small>{money(line.product.price)} each</small></div><div className="qty-control"><button onClick={()=>change(line.product.id,-1)} aria-label="Decrease"><Minus size={12}/></button><span>{line.quantity}</span><button onClick={()=>change(line.product.id,1)} disabled={line.product.type!=="SERVICE"&&line.quantity>=line.product.stock} aria-label="Increase"><Plus size={12}/></button></div><b className="line-total">{money(fmt(Math.round(Number(line.product.price)*1000)*line.quantity))}</b><button className="remove-line" onClick={()=>setCart(old=>old.filter(x=>x.product.id!==line.product.id))} aria-label="Remove"><Trash2 size={14}/></button></div>)}
       {!cart.length&&<div className="cart-empty"><ShoppingCart size={25}/><b>Your bill is empty</b><p>Select products to start a sale.</p></div>}</div>
       <div className="cart-summary"><div><span>Subtotal</span><b>{money(fmt(subtotal))}</b></div><div><span>VAT ({vatRate}%)</span><b>{money(fmt(vat))}</b></div><div className="cart-total"><span>Total due</span><strong>{money(fmt(subtotal+vat))}</strong></div>
-      <label className="payment-label">Customer (optional)<select value={customerId} onChange={e=>setCustomerId(e.target.value)}><option value="">Walk-in customer</option>{customers.map(c=><option key={c.id} value={c.id}>{c.name}{c.email?" · "+c.email:""}</option>)}</select></label><label className="payment-label">Payment method<select value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value)}><option value="CASH">Cash</option><option value="CARD">Card / POS terminal</option><option value="BANK_TRANSFER">Bank transfer</option><option value="SPLIT">Split payment</option></select></label>{paymentMethod==="SPLIT"&&<div className="split-tenders"><b>Split payment breakdown</b>{splitTenders.map((t,i)=><div className="split-tender" key={i}><select value={t.method} onChange={e=>setSplitTenders(old=>old.map((v,j)=>j===i?{...v,method:e.target.value as TenderMethod}:v))}><option value="CASH">Cash</option><option value="CARD">Card</option><option value="BANK_TRANSFER">Bank transfer</option></select><input type="number" min="0.001" step="0.001" placeholder="Amount" value={t.amount} onChange={e=>setSplitTenders(old=>old.map((v,j)=>j===i?{...v,amount:e.target.value}:v))}/></div>)}<button type="button" className="secondary" onClick={()=>setSplitTenders(old=>old.length<3?[...old,{method:"BANK_TRANSFER",amount:""}]:old)} disabled={splitTenders.length>=3}>Add another tender</button><small>Remaining: {money(fmt(subtotal+vat-splitTenders.reduce((n,t)=>n+Math.round(Number(t.amount||0)*1000),0)))}</small></div>}
+      <label className="payment-label">Sales location<select required value={locationId} onChange={e=>{setCart([]);void load(e.target.value);}}>{locations.map(l=><option key={l.id} value={l.id}>{l.name}{l.isDefault?" · Default":""}</option>)}</select></label><label className="payment-label">Customer (optional)<select value={customerId} onChange={e=>setCustomerId(e.target.value)}><option value="">Walk-in customer</option>{customers.map(c=><option key={c.id} value={c.id}>{c.name}{c.email?" · "+c.email:""}</option>)}</select></label><label className="payment-label">Payment method<select value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value)}><option value="CASH">Cash</option><option value="CARD">Card / POS terminal</option><option value="BANK_TRANSFER">Bank transfer</option><option value="SPLIT">Split payment</option></select></label>{paymentMethod==="SPLIT"&&<div className="split-tenders"><b>Split payment breakdown</b>{splitTenders.map((t,i)=><div className="split-tender" key={i}><select value={t.method} onChange={e=>setSplitTenders(old=>old.map((v,j)=>j===i?{...v,method:e.target.value as TenderMethod}:v))}><option value="CASH">Cash</option><option value="CARD">Card</option><option value="BANK_TRANSFER">Bank transfer</option></select><input type="number" min="0.001" step="0.001" placeholder="Amount" value={t.amount} onChange={e=>setSplitTenders(old=>old.map((v,j)=>j===i?{...v,amount:e.target.value}:v))}/></div>)}<button type="button" className="secondary" onClick={()=>setSplitTenders(old=>old.length<3?[...old,{method:"BANK_TRANSFER",amount:""}]:old)} disabled={splitTenders.length>=3}>Add another tender</button><small>Remaining: {money(fmt(subtotal+vat-splitTenders.reduce((n,t)=>n+Math.round(Number(t.amount||0)*1000),0)))}</small></div>}
       <button className="primary checkout-button" disabled={!cart.length||busy||(paymentMethod==="SPLIT"&&(splitTenders.some(t=>!t.amount||Number(t.amount)<=0)||Math.round(splitTenders.reduce((n,t)=>n+Number(t.amount),0)*1000)!==subtotal+vat))} onClick={()=>void checkout()}>{busy?"Processing…":"Complete sale · "+money(fmt(subtotal+vat))}</button>
       <small className="checkout-note">Totals and stock deductions are verified on the server.</small></div>
     </aside></div>
