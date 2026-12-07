@@ -8,6 +8,15 @@ import LoginPage from "./LoginPage";
 import { Activity, BarChart3, Bell, Boxes, ChevronDown, CircleHelp, CreditCard, LayoutDashboard, LogOut, Package, Search, Settings, ShoppingCart, Sparkles, Users } from "lucide-react";
 
 type User = { id: string; name: string; email: string; role: string };
+type DashboardSummary = {
+  revenue: string;
+  orders: number;
+  products: number;
+  customers: number;
+  lowStock: number;
+  currency: string;
+  chart: { label: string; revenue: string; orders: number }[];
+};
 const links = [
   { label: "Overview", icon: LayoutDashboard },
   { label: "Point of sale", icon: ShoppingCart },
@@ -18,11 +27,16 @@ const links = [
   { label: "AI insights", icon: Sparkles },
 ];
 
+const formatMoney = (amount: string, currency: string) =>
+  new Intl.NumberFormat("en-BH", { style: "currency", currency, minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(Number(amount));
+
 export default function App() {
   const [api, setApi] = useState("checking");
   const [page, setPage] = useState("Overview");
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [summaryError, setSummaryError] = useState("");
 
   useEffect(() => {
     fetch("/api/health").then((r) => {
@@ -40,6 +54,21 @@ export default function App() {
       .finally(() => setAuthReady(true));
   }, []);
 
+  useEffect(() => {
+    if (!user) {
+      setSummary(null);
+      return;
+    }
+    fetch("/api/dashboard/summary", { credentials: "include" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Dashboard data could not be loaded.");
+        const body = await response.json();
+        setSummary(body.data as DashboardSummary);
+        setSummaryError("");
+      })
+      .catch(() => setSummaryError("Live figures are unavailable. Check the database connection."));
+  }, [user]);
+
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST", credentials: "include" }).catch(() => undefined);
     setUser(null);
@@ -56,6 +85,7 @@ export default function App() {
     if (item.label === "Sales & reports" || item.label === "AI insights") return canSeeReports;
     return true;
   });
+  const maxRevenue = Math.max(1, ...(summary?.chart.map((day) => Number(day.revenue)) ?? [1]));
 
   return <div className="layout">
     <aside className="sidebar">
@@ -79,16 +109,19 @@ export default function App() {
          page === "Customers" ? <CustomersPage /> :
          <>
           <div className="welcome"><div><p className="eyebrow">YOUR BUSINESS AT A GLANCE</p><h1>Welcome back, {user.name.split(" ")[0]} <span>✦</span></h1><p className="muted">A clearer view of your business starts here.</p></div><button className="primary" onClick={()=>setPage("Point of sale")}><CreditCard size={17}/> New sale</button></div>
-          <div className="notice"><Activity size={18}/><p><b>Your BizNexa workspace is ready.</b> Add your products, then use Point of sale to record your first transaction.</p><span>Getting started</span></div>
-          <div className="section-title"><div><h2>Business overview</h2><p>Performance snapshot · Your business</p></div></div>
+          <div className="notice"><Activity size={18}/><p><b>Your BizNexa workspace is ready.</b> Live business figures update from your sales and inventory records.</p><span>{summary ? "LIVE DATA" : "CONNECTING"}</span></div>
+          {summaryError && <p className="dashboard-error">{summaryError}</p>}
+          <div className="section-title"><div><h2>Business overview</h2><p>Last 7 days · {summary?.currency ?? "BHD"}</p></div><button className="secondary" onClick={()=>{setSummary(null);setSummaryError("");fetch("/api/dashboard/summary",{credentials:"include"}).then(async r=>{if(!r.ok)throw new Error();const b=await r.json();setSummary(b.data)}).catch(()=>setSummaryError("Could not refresh dashboard data."));}}>Refresh data</button></div>
           <div className="stats">
-            <article><div className="stat-head">Total sales <span className="stat-icon purple"><CreditCard size={18}/></span></div><strong>—</strong><small>Open Sales & reports for live figures</small></article>
-            <article><div className="stat-head">Orders <span className="stat-icon blue"><ShoppingCart size={18}/></span></div><strong>—</strong><small>Transactions are tracked automatically</small></article>
-            <article><div className="stat-head">Products <span className="stat-icon orange"><Package size={18}/></span></div><strong>—</strong><small>Manage your product catalogue</small></article>
-            <article><div className="stat-head">Customers <span className="stat-icon green"><Users size={18}/></span></div><strong>—</strong><small>Customer module is being built</small></article>
+            <article><div className="stat-head">Sales revenue <span className="stat-icon purple"><CreditCard size={18}/></span></div><strong>{summary ? formatMoney(summary.revenue, summary.currency) : "—"}</strong><small>Completed sales · last 7 days</small></article>
+            <article><div className="stat-head">Orders <span className="stat-icon blue"><ShoppingCart size={18}/></span></div><strong>{summary?.orders ?? "—"}</strong><small>Completed transactions · last 7 days</small></article>
+            <article><div className="stat-head">Active products <span className="stat-icon orange"><Package size={18}/></span></div><strong>{summary?.products ?? "—"}</strong><small>{summary?.lowStock ?? "—"} items at or below reorder level</small></article>
+            <article><div className="stat-head">Customers <span className="stat-icon green"><Users size={18}/></span></div><strong>{summary?.customers ?? "—"}</strong><small>Customer records</small></article>
           </div>
           <div className="panels">
-            <section className="panel"><div className="panel-title"><div><h3>Sales performance</h3><p>Revenue across your business</p></div><span>LIVE REPORTS</span></div><div className="chart-empty"><div><BarChart3 size={26}/><b>Ready for your first sale</b><p>Complete a transaction to start building your sales history.</p></div></div></section>
+            <section className="panel"><div className="panel-title"><div><h3>Sales performance</h3><p>Daily revenue · last 7 days</p></div><span>LIVE REPORTS</span></div>
+              {summary?.chart ? <div className="dashboard-chart">{summary.chart.map((day) => <div className="chart-column" key={day.label}><div className="chart-value">{Number(day.revenue) > 0 ? Number(day.revenue).toFixed(3) : ""}</div><div className="chart-track"><div className="chart-bar" style={{height: `${Math.max(3, Number(day.revenue) / maxRevenue * 100)}%`}} /></div><b>{day.label}</b></div>)}</div> : <div className="chart-empty"><div><BarChart3 size={26}/><b>{summaryError ? "Dashboard data unavailable" : "Loading sales activity…"}</b><p>Sales activity will appear here as transactions are recorded.</p></div></div>}
+            </section>
             <section className="panel"><div className="panel-title"><div><h3>Quick actions</h3><p>Common tasks, one click away</p></div></div><div className="actions">
               <button onClick={()=>setPage("Point of sale")}><span className="action-icon purple"><ShoppingCart size={17}/></span><span><b>Create a sale</b><small>Open point of sale</small></span><em>→</em></button>
               <button onClick={()=>setPage("Products")}><span className="action-icon orange"><Package size={17}/></span><span><b>Add a product</b><small>Build your catalogue</small></span><em>→</em></button>
