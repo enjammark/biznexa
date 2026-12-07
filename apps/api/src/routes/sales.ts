@@ -4,6 +4,7 @@ import { PaymentMethod, Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { sendBusinessAlert } from "../lib/notifications.js";
+import { ensurePaymentAccount } from "../lib/finance.js";
 import { requireAuth, requireOwner } from "../middleware/auth.js";
 
 export const salesRouter = Router();
@@ -144,6 +145,14 @@ salesRouter.post("/", requireAuth, async (req, res) => {
         },
         include: { items: { include: { product: { select: { name: true, sku: true } } } }, customer: true, tenders: true },
       });
+      for (const tender of createdSale.tenders) {
+        const account = await ensurePaymentAccount(tx, tender.method, businessCurrency);
+        await tx.financialEntry.create({data:{
+          accountId:account.id,type:"CREDIT",source:"SALE",sourceId:createdSale.id,
+          description:"POS sale "+receiptNumber,amount:tender.amount,reference:receiptNumber,
+          createdById:req.authUser!.id,entryDate:createdSale.createdAt
+        }});
+      }
       return { ...createdSale, lowStockAlerts: lines.flatMap((line) => {
         const product = products.find((item) => item.id === line.productId)!;
         const remaining = product.stock - line.quantity;
