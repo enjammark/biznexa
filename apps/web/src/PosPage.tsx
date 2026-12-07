@@ -3,7 +3,7 @@ import { Minus, Plus, Search, ShoppingCart, Trash2 } from "lucide-react";
 
 type Product={id:string;sku:string;name:string;imageUrl?:string|null;price:string;stock:number};
 type Customer={id:string;name:string;email:string|null};
-type Settings={businessName:string;currency:string;vatRate:string};
+type Settings={businessName:string;currency:string;vatRate:string};\ntype TenderMethod="CASH"|"CARD"|"BANK_TRANSFER";
 type CartLine={product:Product;quantity:number};
 type CompletedSale={receiptNumber:string;subtotal:string;vatRate:string;vatAmount:string;total:string;paymentMethod:string;createdAt:string;items:{quantity:number;unitPrice:string;lineTotal:string;product:{name:string;sku:string}}[]};
 
@@ -14,7 +14,7 @@ export default function PosPage(){
   const [customerId,setCustomerId]=useState("");
   const [cart,setCart]=useState<CartLine[]>([]);
   const [query,setQuery]=useState("");
-  const [paymentMethod,setPaymentMethod]=useState("CASH");
+  const [paymentMethod,setPaymentMethod]=useState("CASH");\n  const [splitTenders,setSplitTenders]=useState<{method:TenderMethod;amount:string}[]>([{method:"CASH",amount:""},{method:"CARD",amount:""}]);
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
@@ -44,7 +44,7 @@ export default function PosPage(){
   async function checkout(){
     setBusy(true);setError("");setMessage("");
     try{
-      const response=await fetch("/api/sales",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items:cart.map(x=>({productId:x.product.id,quantity:x.quantity})),paymentMethod,customerId:customerId||undefined})});
+      const response=await fetch("/api/sales",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items:cart.map(x=>({productId:x.product.id,quantity:x.quantity})),paymentMethod,customerId:customerId||undefined,payments:paymentMethod==="SPLIT"?splitTenders.map(t=>({method:t.method,amount:Number(t.amount)})):undefined})});
       const body=await response.json();if(!response.ok)throw new Error(body.error??"Checkout failed");
       setLastSale(body.data as CompletedSale);
       setMessage("Sale completed · Receipt "+body.data.receiptNumber+" · BD "+Number(body.data.total).toFixed(3));
@@ -61,8 +61,8 @@ export default function PosPage(){
       <div className="cart-lines">{cart.map(line=><div className="cart-line" key={line.product.id}><div className="cart-line-name"><b>{line.product.name}</b><small>{money(line.product.price)} each</small></div><div className="qty-control"><button onClick={()=>change(line.product.id,-1)} aria-label="Decrease"><Minus size={12}/></button><span>{line.quantity}</span><button onClick={()=>change(line.product.id,1)} disabled={line.quantity>=line.product.stock} aria-label="Increase"><Plus size={12}/></button></div><b className="line-total">{money(fmt(Math.round(Number(line.product.price)*1000)*line.quantity))}</b><button className="remove-line" onClick={()=>setCart(old=>old.filter(x=>x.product.id!==line.product.id))} aria-label="Remove"><Trash2 size={14}/></button></div>)}
       {!cart.length&&<div className="cart-empty"><ShoppingCart size={25}/><b>Your bill is empty</b><p>Select products to start a sale.</p></div>}</div>
       <div className="cart-summary"><div><span>Subtotal</span><b>{money(fmt(subtotal))}</b></div><div><span>VAT ({vatRate}%)</span><b>{money(fmt(vat))}</b></div><div className="cart-total"><span>Total due</span><strong>{money(fmt(subtotal+vat))}</strong></div>
-      <label className="payment-label">Customer (optional)<select value={customerId} onChange={e=>setCustomerId(e.target.value)}><option value="">Walk-in customer</option>{customers.map(c=><option key={c.id} value={c.id}>{c.name}{c.email?" · "+c.email:""}</option>)}</select></label><label className="payment-label">Payment method<select value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value)}><option value="CASH">Cash</option><option value="CARD">Card / POS terminal</option><option value="BANK_TRANSFER">Bank transfer</option><option value="SPLIT">Split payment</option></select></label>
-      <button className="primary checkout-button" disabled={!cart.length||busy} onClick={()=>void checkout()}>{busy?"Processing…":"Complete sale · "+money(fmt(subtotal+vat))}</button>
+      <label className="payment-label">Customer (optional)<select value={customerId} onChange={e=>setCustomerId(e.target.value)}><option value="">Walk-in customer</option>{customers.map(c=><option key={c.id} value={c.id}>{c.name}{c.email?" · "+c.email:""}</option>)}</select></label><label className="payment-label">Payment method<select value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value)}><option value="CASH">Cash</option><option value="CARD">Card / POS terminal</option><option value="BANK_TRANSFER">Bank transfer</option><option value="SPLIT">Split payment</option></select></label>{paymentMethod==="SPLIT"&&<div className="split-tenders"><b>Split payment breakdown</b>{splitTenders.map((t,i)=><div className="split-tender" key={i}><select value={t.method} onChange={e=>setSplitTenders(old=>old.map((v,j)=>j===i?{...v,method:e.target.value as TenderMethod}:v))}><option value="CASH">Cash</option><option value="CARD">Card</option><option value="BANK_TRANSFER">Bank transfer</option></select><input type="number" min="0.001" step="0.001" placeholder="Amount" value={t.amount} onChange={e=>setSplitTenders(old=>old.map((v,j)=>j===i?{...v,amount:e.target.value}:v))}/></div>)}<button type="button" className="secondary" onClick={()=>setSplitTenders(old=>old.length<3?[...old,{method:"BANK_TRANSFER",amount:""}]:old)} disabled={splitTenders.length>=3}>Add another tender</button><small>Remaining: {money(fmt(subtotal+vat-splitTenders.reduce((n,t)=>n+Math.round(Number(t.amount||0)*1000),0)))}</small></div>}
+      <button className="primary checkout-button" disabled={!cart.length||busy||(paymentMethod==="SPLIT"&&(splitTenders.some(t=>!t.amount||Number(t.amount)<=0)||Math.round(splitTenders.reduce((n,t)=>n+Number(t.amount),0)*1000)!==subtotal+vat))} onClick={()=>void checkout()}>{busy?"Processing…":"Complete sale · "+money(fmt(subtotal+vat))}</button>
       <small className="checkout-note">Totals and stock deductions are verified on the server.</small></div>
     </aside></div>
   </section>;
