@@ -107,6 +107,7 @@ model Sale {
   cashierId     String
   cashier       User          @relation(fields: [cashierId], references: [id])
   items         SaleItem[]
+  tenders       PaymentTender[]
   createdAt     DateTime      @default(now())
 
   @@index([createdAt])
@@ -245,4 +246,15 @@ model BusinessSettings {
   vatRate      Decimal  @default(10) @db.Decimal(5, 2)
   timezone     String   @default("Asia/Bahrain") @db.VarChar(80)
   updatedAt    DateTime @updatedAt
+}
+
+
+model PaymentTender {
+  id        String        @id @default(cuid())
+  saleId    String
+  sale      Sale          @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  method    PaymentMethod
+  amount    Decimal       @db.Decimal(12, 3)
+  createdAt DateTime      @default(now())
+  @@index([saleId])
 }
