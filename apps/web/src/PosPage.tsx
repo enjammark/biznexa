@@ -2,13 +2,15 @@ import { useEffect, useMemo, useState } from "react";
 import { Minus, Plus, Search, ShoppingCart, Trash2 } from "lucide-react";
 
 type Product={id:string;sku:string;name:string;imageUrl?:string|null;price:string;stock:number};
-type Customer={id:string;name:string;email:string|null};\ntype Settings={businessName:string;currency:string;vatRate:string};
+type Customer={id:string;name:string;email:string|null};
+type Settings={businessName:string;currency:string;vatRate:string};
 type CartLine={product:Product;quantity:number};
 type CompletedSale={receiptNumber:string;subtotal:string;vatRate:string;vatAmount:string;total:string;paymentMethod:string;createdAt:string;items:{quantity:number;unitPrice:string;lineTotal:string;product:{name:string;sku:string}}[]};
 
 export default function PosPage(){
   const [products,setProducts]=useState<Product[]>([]);
-  const [customers,setCustomers]=useState<Customer[]>([]);\n  const [settings,setSettings]=useState<Settings>({businessName:"My Business",currency:"BHD",vatRate:"10"});
+  const [customers,setCustomers]=useState<Customer[]>([]);
+  const [settings,setSettings]=useState<Settings>({businessName:"My Business",currency:"BHD",vatRate:"10"});
   const [customerId,setCustomerId]=useState("");
   const [cart,setCart]=useState<CartLine[]>([]);
   const [query,setQuery]=useState("");
@@ -18,7 +20,9 @@ export default function PosPage(){
   const [message,setMessage]=useState("");
   const [lastSale,setLastSale]=useState<CompletedSale|null>(null);
   const [error,setError]=useState("");
-  const vatRate=Number(settings.vatRate);\n  const currency=settings.currency;\n  const money=(value:number|string)=>`${currency} ${Number(value).toFixed(3)}`;
+  const vatRate=Number(settings.vatRate);
+  const currency=settings.currency;
+  const money=(value:number|string)=>`${currency} ${Number(value).toFixed(3)}`;
 
   async function load(){
     setLoading(true);setError("");
