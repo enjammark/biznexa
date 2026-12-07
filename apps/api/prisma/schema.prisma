@@ -69,6 +69,8 @@ model Category {
 model Product {
   id             String          @id @default(cuid())
   sku            String          @unique
+  barcode        String?         @unique
+  type           ProductType     @default(PRODUCT)
   name           String
   description    String?
   imageUrl       String?
