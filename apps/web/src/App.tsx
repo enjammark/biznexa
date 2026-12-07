@@ -3,8 +3,9 @@ import ProductsPage from "./ProductsPage";
 import PosPage from "./PosPage";
 import ReportsPage from "./ReportsPage";
 import CustomersPage from "./CustomersPage";
+import AIInsightsPage from "./AIInsightsPage";
 import LoginPage from "./LoginPage";
-import { Activity, BarChart3, Bell, Boxes, ChevronDown, CircleHelp, CreditCard, LayoutDashboard, LogOut, Package, Search, Settings, ShoppingCart, Users } from "lucide-react";
+import { Activity, BarChart3, Bell, Boxes, ChevronDown, CircleHelp, CreditCard, LayoutDashboard, LogOut, Package, Search, Settings, ShoppingCart, Sparkles, Users } from "lucide-react";
 
 type User = { id: string; name: string; email: string; role: string };
 const links = [
@@ -14,6 +15,7 @@ const links = [
   { label: "Products", icon: Package },
   { label: "Customers", icon: Users },
   { label: "Sales & reports", icon: BarChart3 },
+  { label: "AI insights", icon: Sparkles },
 ];
 
 export default function App() {
@@ -51,7 +53,7 @@ export default function App() {
   const canManageBusiness = ["OWNER", "ADMIN"].includes(user.role);
   const visibleLinks = links.filter((item) => {
     if (!canManageBusiness && ["Inventory", "Products", "Customers"].includes(item.label)) return false;
-    if (item.label === "Sales & reports") return canSeeReports;
+    if (item.label === "Sales & reports" || item.label === "AI insights") return canSeeReports;
     return true;
   });
 
@@ -73,6 +75,7 @@ export default function App() {
         {page === "Products" || page === "Inventory" ? <ProductsPage /> :
          page === "Point of sale" ? <PosPage /> :
          page === "Sales & reports" && canSeeReports ? <ReportsPage /> :
+         page === "AI insights" && canSeeReports ? <AIInsightsPage /> :
          page === "Customers" ? <CustomersPage /> :
          <>
           <div className="welcome"><div><p className="eyebrow">YOUR BUSINESS AT A GLANCE</p><h1>Welcome back, {user.name.split(" ")[0]} <span>✦</span></h1><p className="muted">A clearer view of your business starts here.</p></div><button className="primary" onClick={()=>setPage("Point of sale")}><CreditCard size={17}/> New sale</button></div>
