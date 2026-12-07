@@ -26,6 +26,7 @@ const prompts = [
 ];
 
 export default function AIInsightsPage() {
+ const {t}=useLanguage();
   const [health, setHealth] = useState<Health | null>(null);
   const [question, setQuestion] = useState(prompts[0]);
   const [result, setResult] = useState<Insight | null>(null);
