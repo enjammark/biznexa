@@ -82,8 +82,8 @@ export default function App() {
   const canSeeReports = ["OWNER", "ADMIN", "MANAGER"].includes(user.role);
   const canManageBusiness = ["OWNER", "ADMIN"].includes(user.role);
   const visibleLinks = links.filter((item) => {
-    if (!canManageBusiness && ["Inventory", "Products", "Customers"].includes(item.label)) return false;
-    if (item.label === "Sales & reports" || item.label === "AI insights") return canSeeReports;
+    if (!canManageBusiness && ["Products", "Customers"].includes(item.label)) return false;
+    if (item.label === "Inventory" || item.label === "Sales & reports" || item.label === "AI insights") return canSeeReports;
     return true;
   });
   const maxRevenue = Math.max(1, ...(summary?.chart.map((day) => Number(day.revenue)) ?? [1]));
