@@ -1,4 +1,5 @@
 import { Router, type Response } from "express";
+import { Prisma } from "@prisma/client";
 import { randomInt, createHash } from "node:crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
