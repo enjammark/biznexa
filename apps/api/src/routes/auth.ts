@@ -45,7 +45,7 @@ authRouter.post("/login", async (req, res) => {
     res.status(400).json({ error: "Enter a valid email address and password." });
     return;
   }
-  if (!await consumeAuthRateLimit(req,"login",parsed.data.email,10)) { res.status(429).json({error:"Too many sign-in attempts. Wait 15 minutes and try again."}); return; }
+  if (!await consumeAuthRateLimit(req,"login-ip","*",30) || !await consumeAuthRateLimit(req,"login",parsed.data.email,10)) { res.status(429).json({error:"Too many sign-in attempts. Wait 15 minutes and try again."}); return; }
   const secret = process.env.JWT_SECRET;
   if (!secret || secret.length < 32) {
     res.status(503).json({ error: "Authentication is not configured. Set a JWT_SECRET of at least 32 characters." });
@@ -81,7 +81,7 @@ authRouter.post("/register/request-otp", async (req, res) => {
     return;
   }
   const email = parsed.data.email.toLowerCase();
-  if (!await consumeAuthRateLimit(req,"register-request",email,3)) { res.status(429).json({error:"Too many verification requests. Wait 15 minutes and try again."}); return; }
+  if (!await consumeAuthRateLimit(req,"register-request-ip","*",10) || !await consumeAuthRateLimit(req,"register-request",email,3)) { res.status(429).json({error:"Too many verification requests. Wait 15 minutes and try again."}); return; }
   let phone: string | null = null;
   if (parsed.data.channel === "WHATSAPP") {
     try { phone = normalizeE164(parsed.data.phone || ""); }
