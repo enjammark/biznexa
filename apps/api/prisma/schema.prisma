@@ -13,6 +13,8 @@ enum UserRole {
   MANAGER
   CASHIER
   STAFF
+  SUPPORT_AGENT
+  SUPPORT_SUPERVISOR
 }
 
 enum SaleStatus {
@@ -54,6 +56,7 @@ model User {
   name            String
   email           String          @unique
   passwordHash    String
+  phone           String?         @unique
   role            UserRole        @default(STAFF)
   active          Boolean         @default(true)
   createdAt       DateTime        @default(now())
@@ -66,6 +69,9 @@ model User {
   createdTasks WorkTask[] @relation("TaskCreator")
   assignedTasks WorkTask[] @relation("TaskAssignee")
   createdInvoices Invoice[]
+  supportTicketsCreated SupportTicket[] @relation("SupportTicketCreator")
+  supportTicketsAssigned SupportTicket[] @relation("SupportTicketAssignee")
+  supportMessages SupportMessage[]
 }
 
 model Category {
@@ -263,6 +269,7 @@ model BusinessSettings {
   currency     String   @default("BHD") @db.VarChar(3)
   vatRate      Decimal  @default(10) @db.Decimal(5, 2)
   timezone     String   @default("Asia/Bahrain") @db.VarChar(80)
+  supportHours Json     @default("{}")
   updatedAt    DateTime @updatedAt
 }
 
@@ -334,9 +341,79 @@ model EmailVerification {
   name         String   @db.VarChar(120)
   passwordHash String
   codeHash     String
+  phone        String?
+  deliveryChannel String @default("EMAIL") @db.VarChar(12)
   expiresAt    DateTime
   attempts     Int      @default(0)
   sentAt       DateTime @default(now())
   createdAt    DateTime @default(now())
   @@index([expiresAt])
+}
+
+
+enum SupportTicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_CUSTOMER
+  ESCALATED
+  RESOLVED
+  CLOSED
+}
+
+enum SupportPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum SupportChannel {
+  IN_APP
+  EMAIL
+  WHATSAPP
+  WEB
+}
+
+enum SupportSenderType {
+  CUSTOMER
+  AI
+  AGENT
+  SYSTEM
+}
+
+model SupportTicket {
+  id          String             @id @default(cuid())
+  ticketNumber String            @unique
+  subject     String             @db.VarChar(180)
+  status      SupportTicketStatus @default(OPEN)
+  priority    SupportPriority    @default(NORMAL)
+  channel     SupportChannel     @default(IN_APP)
+  customerName String            @db.VarChar(120)
+  customerEmail String?          @db.VarChar(254)
+  customerPhone String?          @db.VarChar(20)
+  createdById String?
+  createdBy   User?              @relation("SupportTicketCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  assignedToId String?
+  assignedTo  User?              @relation("SupportTicketAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  messages    SupportMessage[]
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  lastMessageAt DateTime         @default(now())
+  resolvedAt  DateTime?
+  @@index([status, priority, lastMessageAt])
+  @@index([assignedToId, status])
+  @@index([createdById, createdAt])
+}
+
+model SupportMessage {
+  id          String            @id @default(cuid())
+  ticketId    String
+  ticket      SupportTicket     @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  senderType  SupportSenderType
+  senderUserId String?
+  senderUser  User?             @relation(fields: [senderUserId], references: [id], onDelete: SetNull)
+  content     String            @db.VarChar(5000)
+  isInternal  Boolean           @default(false)
+  createdAt   DateTime          @default(now())
+  @@index([ticketId, createdAt])
 }
