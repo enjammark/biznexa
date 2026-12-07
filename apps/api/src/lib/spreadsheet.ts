@@ -1,6 +1,6 @@
 const xmlEscape=(value:string)=>value.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
 export function spreadsheetXml(sheetName:string,headers:string[],rows:(string|number|Date|null|undefined)[][]){
- const safeName=sheetName.replace(/[\\\\/?*\[\]:]/g," ").slice(0,31)||"Export";
+ const safeName=sheetName.replace(/[^A-Za-z0-9 _-]/g," ").slice(0,31)||"Export";
  const row=(cells:(string|number|Date|null|undefined)[],header=false)=>"<Row>"+cells.map(value=>{
   if(value===null||value===undefined)return "<Cell><Data ss:Type=\"String\"></Data></Cell>";
   if(value instanceof Date)return "<Cell><Data ss:Type=\"String\">"+xmlEscape(value.toISOString())+"</Data></Cell>";
