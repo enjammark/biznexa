@@ -1,10 +1,10 @@
-import { Router } from "express";
+import { Router, type Response } from "express";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth, requireOwner } from "../middleware/auth.js";
 import { spreadsheetXml } from "../lib/spreadsheet.js";
 
 export const exportsRouter=Router();
-function sendExcel(res:any,name:string,headers:string[],rows:(string|number|Date|null|undefined)[][]){
+function sendExcel(res:Response,name:string,headers:string[],rows:(string|number|Date|null|undefined)[][]){
  res.setHeader("Content-Type","application/vnd.ms-excel; charset=utf-8");
  res.setHeader("Content-Disposition",`attachment; filename="biznexa-${name}.xls"`);
  res.send(spreadsheetXml(name,headers,rows));
