@@ -39,7 +39,7 @@ export default function InventoryPage() {
       if (!m.ok) throw new Error(mb.error ?? "Inventory history could not be loaded.");
       setProducts(pb.data as Product[]);
       setMovements(mb.data as Movement[]);
-      setProductId(current => current || (pb.data[0]?.id ?? ""));
+      setProductId(current => current || (pb.data.find((product:Product)=>product.type==="PRODUCT")?.id ?? ""));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Inventory could not be loaded.");
     } finally {
@@ -84,7 +84,7 @@ export default function InventoryPage() {
       <div className="toolbar-actions"><label className="secondary" style={{cursor:"pointer"}}><Upload size={14}/>{importing?"Importing…":"Import opening balances"}<input type="file" accept=".csv,text/csv" onChange={importOpeningBalances} disabled={importing} style={{display:"none"}}/></label><button className="secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={15}/> Refresh</button></div>
     </div>
     <div className="stats">
-      <article><div className="stat-head">Active products</div><strong>{products.length}</strong><small>Available in the catalogue</small></article>
+      <article><div className="stat-head">Active items</div><strong>{products.length}</strong><small>Available in the catalogue</small></article>
       <article><div className="stat-head">Low-stock items</div><strong>{products.filter(p => p.type==="PRODUCT" && p.stock <= p.reorderAt).length}</strong><small>At or below reorder level</small></article>
       <article><div className="stat-head">Recorded movements</div><strong>{movements.length}</strong><small>Latest 100 stock changes</small></article>
     </div>
