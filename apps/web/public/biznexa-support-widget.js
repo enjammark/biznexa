@@ -56,6 +56,22 @@
     messages.scrollTop = messages.scrollHeight;
     if (data.ticketNumber) ticketLabel.textContent = "Ticket " + data.ticketNumber + " · " + (data.status || "OPEN");
   }
+  async function pollForReply() {
+    if (!session || !session.id || !session.token) return;
+    for (var attempt = 0; attempt < 20; attempt++) {
+      await new Promise(function (resolve) { window.setTimeout(resolve, 1500); });
+      try {
+        var response = await fetch(api + "/public/tickets/" + encodeURIComponent(session.id), { headers: { "Authorization": "Bearer " + session.token } });
+        var body = await response.json();
+        if (!response.ok) return;
+        var history = body.data.messages || [];
+        if (history.length && history[history.length - 1].senderType !== "CUSTOMER") {
+          render(body.data);
+          return;
+        }
+      } catch (_) { return; }
+    }
+  }
   function buildReplyForm() {
     form.replaceChildren();
     var reply = node("textarea", "Write your message…", true);
@@ -75,6 +91,7 @@
         if (!response.ok) throw new Error(body.error || "Message could not be sent.");
         render(body.data);
         reply.value = "";
+        void pollForReply();
       } catch (error) { showError(error.message || "Message could not be sent."); }
       finally { send.disabled = false; }
     };
@@ -109,6 +126,7 @@
         sessionStorage.setItem(storageKey, JSON.stringify(session));
         render(body.data);
         buildReplyForm();
+        void pollForReply();
       } catch (error) { showError(error.message || "Support request failed."); }
       finally { send.disabled = false; }
     };
