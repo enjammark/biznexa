@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
+import { requireAuth, requireOwner } from "../middleware/auth.js";
 
 export const productsRouter = Router();
 
@@ -15,11 +16,11 @@ const createProductSchema = z.object({
   categoryId: z.string().optional(),
 });
 
-productsRouter.get("/", async (_req, res) => {
+productsRouter.get("/", requireAuth, async (_req, res) => {
   try {
     const products = await prisma.product.findMany({
       where: { active: true },
-      include: { category: true },
+      select: { id: true, sku: true, name: true, description: true, price: true, stock: true, reorderAt: true, active: true, categoryId: true, category: { select: { id: true, name: true } }, createdAt: true, updatedAt: true },
       orderBy: { name: "asc" },
       take: 250,
     });
@@ -29,7 +30,7 @@ productsRouter.get("/", async (_req, res) => {
   }
 });
 
-productsRouter.post("/", async (req, res) => {
+productsRouter.post("/", requireAuth, requireOwner, async (req, res) => {
   const parsed = createProductSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid product details", details: parsed.error.flatten() });
