@@ -1,6 +1,6 @@
 import { FormEvent,useEffect,useState } from "react";
 import { Headset,MessageCircle,Plus,Send,Clock3,Users,ShieldCheck,RefreshCw,UserCheck } from "lucide-react";
-type Message={id:string;senderType:string;content:string;isInternal:boolean;createdAt:string;senderUser?:{name:string}|null};
+type Message={id:string;senderType:string;content:string;isInternal:boolean;createdAt:string;deliveryStatus?:string;senderUser?:{name:string}|null};
 type Ticket={id:string;ticketNumber:string;subject:string;status:string;priority:string;customerName:string;customerEmail:string|null;assignedTo:{id:string;name:string}|null;createdAt:string;lastMessageAt:string;messages:Message[]};
 type Day={enabled:boolean;start:string;end:string};
 type Config={timezone:string;schedule:Record<string,Day>;humanSupportEnabled:boolean;offlineMessage:string;slaHours:number};
