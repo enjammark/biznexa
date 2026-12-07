@@ -8,8 +8,9 @@ import AIInsightsPage from "./AIInsightsPage";
 import PurchasingPage from "./PurchasingPage";
 import OperationsPage from "./OperationsPage";
 import InvoicesPage from "./InvoicesPage";
+import SupportPage from "./SupportPage";
 import LoginPage from "./LoginPage";
-import { Activity, BarChart3, Bell, Boxes, Truck, Wallet, ClipboardCheck, ChevronDown, CircleHelp, CreditCard, FileText, LayoutDashboard, LogOut, Package, Search, Settings, ShoppingCart, Sparkles, Users } from "lucide-react";
+import { Activity, BarChart3, Bell, Boxes, Truck, Wallet, ClipboardCheck, ChevronDown, CircleHelp, CreditCard, FileText, LayoutDashboard, LogOut, Package, Search, Settings, ShoppingCart, Sparkles, Users, Headset } from "lucide-react";
 
 type User = { id: string; name: string; email: string; role: string };
 type DashboardSummary = {
@@ -32,6 +33,7 @@ const links = [
   { label: "Customers", icon: Users },
   { label: "Sales & reports", icon: BarChart3 },
   { label: "AI insights", icon: Sparkles },
+  { label: "Support centre", icon: Headset },
 ];
 
 const formatMoney = (amount: string, currency: string) =>
@@ -110,6 +112,7 @@ export default function App() {
       <header className="topbar"><div>Workspace <span>/</span> <b>{page}</b></div><div className="top-actions"><span className="api"><i className={api==="online"?"good":""}/>{api==="checking"?"Checking API":api==="online"?"API connected":"API offline"}</span><button aria-label="Search"><Search size={18}/></button><button aria-label="Notifications"><Bell size={18}/></button><div className="user-avatar">{user.name.slice(0,2).toUpperCase()}</div></div></header>
       <section className="content">
         {page === "Invoices" ? <InvoicesPage /> :
+         page === "Support centre" ? <SupportPage user={user} /> :
          page === "Operations" ? <OperationsPage /> :
          page === "Purchasing" ? <PurchasingPage /> :
          page === "Inventory" ? <InventoryPage /> :
