@@ -3,6 +3,7 @@ import { Minus, Plus, Search, ShoppingCart, Trash2 } from "lucide-react";
 
 type Product={id:string;sku:string;name:string;imageUrl?:string|null;price:string;stock:number};
 type CartLine={product:Product;quantity:number};
+type CompletedSale={receiptNumber:string;subtotal:string;vatRate:string;vatAmount:string;total:string;paymentMethod:string;createdAt:string;items:{quantity:number;unitPrice:string;lineTotal:string;product:{name:string;sku:string}}[]};
 
 export default function PosPage(){
   const [products,setProducts]=useState<Product[]>([]);
@@ -12,6 +13,7 @@ export default function PosPage(){
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
+  const [lastSale,setLastSale]=useState<CompletedSale|null>(null);
   const [error,setError]=useState("");
   const vatRate=Number(import.meta.env.VITE_VAT_RATE_PERCENT??10);
 
@@ -37,6 +39,7 @@ export default function PosPage(){
     try{
       const response=await fetch("/api/sales",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items:cart.map(x=>({productId:x.product.id,quantity:x.quantity})),paymentMethod})});
       const body=await response.json();if(!response.ok)throw new Error(body.error??"Checkout failed");
+      setLastSale(body.data as CompletedSale);
       setMessage("Sale completed · Receipt "+body.data.receiptNumber+" · BD "+Number(body.data.total).toFixed(3));
       setCart([]);await load();
     }catch(e){setError(e instanceof Error?e.message:"Checkout failed");}
@@ -44,6 +47,7 @@ export default function PosPage(){
   }
   return <section className="module-page"><div className="module-heading"><div><p className="eyebrow">CHECKOUT</p><h2>Point of sale</h2><p>Build a bill, collect payment and update stock automatically.</p></div><span className="pos-live">● LIVE CATALOGUE</span></div>
     {message&&<div className="success-message">{message}</div>}{error&&<div className="inline-error">{error}</div>}
+    {lastSale&&<section className="receipt-paper"><div className="receipt-brand"><span className="brand-mark">B</span><div><b>BizNexa</b><small>SALES RECEIPT</small></div></div><div className="receipt-meta"><b>{lastSale.receiptNumber}</b><span>{new Date(lastSale.createdAt).toLocaleString()}</span></div><div className="receipt-items">{lastSale.items.map((item,i)=><div key={i}><span>{item.quantity} × {item.product.name}<small>{item.product.sku}</small></span><b>BD {Number(item.lineTotal).toFixed(3)}</b></div>)}</div><div className="receipt-totals"><div><span>Subtotal</span><b>BD {Number(lastSale.subtotal).toFixed(3)}</b></div><div><span>VAT ({Number(lastSale.vatRate).toFixed(2)}%)</span><b>BD {Number(lastSale.vatAmount).toFixed(3)}</b></div><div className="receipt-grand"><span>Total paid</span><strong>BD {Number(lastSale.total).toFixed(3)}</strong></div><div><span>Payment</span><b>{lastSale.paymentMethod.replace("_"," ")}</b></div></div><p className="receipt-thanks">Thank you for your purchase.</p><div className="receipt-buttons no-print"><button className="primary" onClick={()=>window.print()}>Print / Save as PDF</button><button className="secondary receipt-close" onClick={()=>setLastSale(null)}>Close receipt</button></div></section>}
     <div className="pos-layout"><section className="pos-products"><div className="search-field pos-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search products or scan SKU"/></div>
       {loading?<div className="empty-state">Loading catalogue…</div>:error&&!products.length?<div className="empty-state">{error}</div>:<div className="pos-product-grid">{visible.map(p=><button key={p.id} className="pos-product" onClick={()=>add(p)}>{p.imageUrl?<img className="pos-product-image" src={p.imageUrl} alt="" loading="lazy"/>:<span className="pos-product-icon">▦</span>}<b>{p.name}</b><small>{p.sku} · {p.stock} available</small><strong>BD {Number(p.price).toFixed(3)}</strong></button>)}{visible.length===0&&<div className="empty-state">No available products found.</div>}</div>}
     </section><aside className="cart-panel"><div className="cart-heading"><div><h3>Current bill</h3><p>{cart.reduce((s,x)=>s+x.quantity,0)} items</p></div><ShoppingCart size={19}/></div>
