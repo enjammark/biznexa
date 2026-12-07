@@ -1,0 +1,27 @@
+{
+  "name": "BizNexa Development",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:1-22-bookworm",
+  "forwardPorts": [
+    5173,
+    4000
+  ],
+  "portsAttributes": {
+    "4000": {
+      "label": "BizNexa API"
+    },
+    "5173": {
+      "label": "BizNexa web app",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postCreateCommand": "npm install",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "Prisma.prisma",
+        "bradlc.vscode-tailwindcss"
+      ]
+    }
+  }
+}
