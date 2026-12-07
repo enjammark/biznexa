@@ -1,11 +1,13 @@
 import { FormEvent,useEffect,useState } from "react";
 import { Boxes,MapPin,Plus,RefreshCw,ArrowLeftRight,PackageCheck } from "lucide-react";
+import { useLanguage } from "./i18n";
 type Location={id:string;code:string;name:string;address?:string|null;isDefault:boolean;_count?:{stocks:number}};
 type Product={id:string;sku:string;name:string;stock:number;reorderAt:number;type:"PRODUCT"|"SERVICE"};
 type Stock={id:string;productId:string;quantity:number;product:Product};
 type Transfer={id:string;transferNumber:string;createdAt:string;fromLocation:{name:string;code:string};toLocation:{name:string;code:string};createdBy:{name:string};items:{id:string;quantity:number;fromBefore:number;fromAfter:number;toBefore:number;toAfter:number;product:{name:string;sku:string}}[]};
 type Line={productId:string;quantity:string};
 export default function WarehousePage(){
+ const {t}=useLanguage();
  const [locations,setLocations]=useState<Location[]>([]),[products,setProducts]=useState<Product[]>([]),[stocks,setStocks]=useState<Stock[]>([]),[transfers,setTransfers]=useState<Transfer[]>([]);
  const [locationId,setLocationId]=useState(""),[fromLocationId,setFromLocationId]=useState(""),[toLocationId,setToLocationId]=useState(""),[lines,setLines]=useState<Line[]>([{productId:"",quantity:"1"}]),[notes,setNotes]=useState("");
  const [locationForm,setLocationForm]=useState({code:"",name:"",address:""}),[showLocation,setShowLocation]=useState(false),[showTransfer,setShowTransfer]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
