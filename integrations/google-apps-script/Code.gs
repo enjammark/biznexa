@@ -33,7 +33,9 @@ function doPost(e) {
       return json_({ ok: true }, 200);
     }
 
-    var recipients = properties.getProperty("BIZNEXA_ALERT_RECIPIENTS");\n    if (!recipients) return json_({ ok: false, error: "Alert recipients are not configured." }, 503);\n    var to = recipients.split(",").map(function (value) { return value.trim(); })
+    var recipients = properties.getProperty("BIZNEXA_ALERT_RECIPIENTS");
+    if (!recipients) return json_({ ok: false, error: "Alert recipients are not configured." }, 503);
+    var to = recipients.split(",").map(function (value) { return value.trim(); })
       .filter(function (value) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value); });
     if (!to.length) {
       return json_({ ok: false, error: "No valid alert recipient is configured." }, 400);
