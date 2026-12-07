@@ -16,6 +16,7 @@ type Movement = {
 };
 
 export default function InventoryPage() {
+ const {t}=useLanguage();
   const [products, setProducts] = useState<Product[]>([]);
   const [locations,setLocations]=useState<Location[]>([]);
   const [locationId,setLocationId]=useState("");
