@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Minus, Plus, Search, ShoppingCart, Trash2 } from "lucide-react";
 
-type Product={id:string;sku:string;name:string;price:string;stock:number};
+type Product={id:string;sku:string;name:string;imageUrl?:string|null;price:string;stock:number};
 type CartLine={product:Product;quantity:number};
 
 export default function PosPage(){
@@ -45,7 +45,7 @@ export default function PosPage(){
   return <section className="module-page"><div className="module-heading"><div><p className="eyebrow">CHECKOUT</p><h2>Point of sale</h2><p>Build a bill, collect payment and update stock automatically.</p></div><span className="pos-live">● LIVE CATALOGUE</span></div>
     {message&&<div className="success-message">{message}</div>}{error&&<div className="inline-error">{error}</div>}
     <div className="pos-layout"><section className="pos-products"><div className="search-field pos-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search products or scan SKU"/></div>
-      {loading?<div className="empty-state">Loading catalogue…</div>:error&&!products.length?<div className="empty-state">{error}</div>:<div className="pos-product-grid">{visible.map(p=><button key={p.id} className="pos-product" onClick={()=>add(p)}><span className="pos-product-icon">▦</span><b>{p.name}</b><small>{p.sku} · {p.stock} available</small><strong>BD {Number(p.price).toFixed(3)}</strong></button>)}{visible.length===0&&<div className="empty-state">No available products found.</div>}</div>}
+      {loading?<div className="empty-state">Loading catalogue…</div>:error&&!products.length?<div className="empty-state">{error}</div>:<div className="pos-product-grid">{visible.map(p=><button key={p.id} className="pos-product" onClick={()=>add(p)}>{p.imageUrl?<img className="pos-product-image" src={p.imageUrl} alt="" loading="lazy"/>:<span className="pos-product-icon">▦</span>}<b>{p.name}</b><small>{p.sku} · {p.stock} available</small><strong>BD {Number(p.price).toFixed(3)}</strong></button>)}{visible.length===0&&<div className="empty-state">No available products found.</div>}</div>}
     </section><aside className="cart-panel"><div className="cart-heading"><div><h3>Current bill</h3><p>{cart.reduce((s,x)=>s+x.quantity,0)} items</p></div><ShoppingCart size={19}/></div>
       <div className="cart-lines">{cart.map(line=><div className="cart-line" key={line.product.id}><div className="cart-line-name"><b>{line.product.name}</b><small>BD {Number(line.product.price).toFixed(3)} each</small></div><div className="qty-control"><button onClick={()=>change(line.product.id,-1)} aria-label="Decrease"><Minus size={12}/></button><span>{line.quantity}</span><button onClick={()=>change(line.product.id,1)} disabled={line.quantity>=line.product.stock} aria-label="Increase"><Plus size={12}/></button></div><b className="line-total">BD {fmt(Math.round(Number(line.product.price)*1000)*line.quantity)}</b><button className="remove-line" onClick={()=>setCart(old=>old.filter(x=>x.product.id!==line.product.id))} aria-label="Remove"><Trash2 size={14}/></button></div>)}
       {!cart.length&&<div className="cart-empty"><ShoppingCart size={25}/><b>Your bill is empty</b><p>Select products to start a sale.</p></div>}</div>
