@@ -18,7 +18,7 @@ exportsRouter.get("/customers.xls",requireAuth,requireOwner,async(_req,res)=>{
  catch{res.status(503).json({error:"Customer export is unavailable."});}
 });
 exportsRouter.get("/sales.xls",requireAuth,requireOwner,async(_req,res)=>{
- try{const data=await prisma.sale.findMany({include:{customer:true,cashier:true,tenders:true},orderBy:{createdAt:"desc"},take:5000});sendExcel(res,"sales",["Receipt","Date","Customer","Cashier","Payment Method","Subtotal","VAT","Total","Currency","Status"],data.map(x=>[x.receiptNumber,x.createdAt,x.customer?.name||"Walk-in",x.cashier.name,x.paymentMethod,Number(x.subtotal),Number(x.vatAmount),Number(x.total),x.currency,x.status]));}
+ try{const [data,settings]=await Promise.all([prisma.sale.findMany({include:{customer:true,cashier:true,tenders:true},orderBy:{createdAt:"desc"},take:5000}),prisma.businessSettings.findUnique({where:{id:"default"},select:{currency:true}})]);const currency=settings?.currency||"BHD";sendExcel(res,"sales",["Receipt","Date","Customer","Cashier","Payment Method","Subtotal","VAT","Total","Currency","Status"],data.map(x=>[x.receiptNumber,x.createdAt,x.customer?.name||"Walk-in",x.cashier.name,x.paymentMethod,Number(x.subtotal),Number(x.vatAmount),Number(x.total),currency,x.status]));}
  catch{res.status(503).json({error:"Sales export is unavailable."});}
 });
 exportsRouter.get("/inventory.xls",requireAuth,requireOwner,async(_req,res)=>{
