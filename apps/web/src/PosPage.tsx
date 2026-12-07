@@ -41,7 +41,7 @@ export default function PosPage(){
     setMessage("");setCart(old=>{const found=old.find(x=>x.product.id===product.id);if(found)return old.map(x=>x.product.id===product.id?{...x,quantity:product.type==="SERVICE"?x.quantity+1:Math.min(x.quantity+1,product.stock)}:x);return [...old,{product,quantity:1}];});
   }
   function change(id:string,delta:number){
-    setCart(old=>old.map(x=>x.product.id===id?{...x,quantity:x.product.type==="SERVICE"?Math.max(0,x.quantity+delta):x.product.type==="SERVICE"?Math.max(0,x.quantity+delta):Math.min(x.product.stock,x.quantity+delta)}:x).filter(x=>x.quantity>0));
+    setCart(old=>old.map(x=>x.product.id===id?{...x,quantity:x.product.type==="SERVICE"?Math.max(0,x.quantity+delta):Math.min(x.product.stock,x.quantity+delta)}:x).filter(x=>x.quantity>0));
   }
   async function checkout(){
     setBusy(true);setError("");setMessage("");
@@ -49,7 +49,7 @@ export default function PosPage(){
       const response=await fetch("/api/sales",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items:cart.map(x=>({productId:x.product.id,quantity:x.quantity})),paymentMethod,customerId:customerId||undefined,payments:paymentMethod==="SPLIT"?splitTenders.map(t=>({method:t.method,amount:Number(t.amount)})):undefined})});
       const body=await response.json();if(!response.ok)throw new Error(body.error??"Checkout failed");
       setLastSale(body.data as CompletedSale);
-      setMessage("Sale completed · Receipt "+body.data.receiptNumber+" · BD "+Number(body.data.total).toFixed(3));
+      setMessage("Sale completed · Receipt "+body.data.receiptNumber+" · "+money(body.data.total));
       setCart([]);await load();
     }catch(e){setError(e instanceof Error?e.message:"Checkout failed");}
     finally{setBusy(false);}
