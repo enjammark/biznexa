@@ -77,7 +77,7 @@ The initial business setup is one business with one location. Planned roles are 
 8. Start the app with `npm run dev`. Open the forwarded web port (5173); the API uses port 4000.
 
 
-## Safety and data boundaries
+## Email verification and self-registration\n\nNew accounts are created as Staff only after a six-digit email verification code is confirmed. Configure the Apps Script Web App URL and shared token in the BizNexa API environment (`GOOGLE_APPS_SCRIPT_WEBHOOK_URL` and `GOOGLE_APPS_SCRIPT_WEBHOOK_TOKEN`). The Apps Script project must be redeployed after updating `Code.gs`. Codes expire after 10 minutes, are limited to five attempts, and can only be resent after 60 seconds. This flow requires Google Apps Script MailApp authorization.\n\n## Safety and data boundaries
 
 - Never commit `.env` files, passwords, JWT secrets, API keys, OTP secrets, database URLs or other credentials.
 - Login sessions use HTTP-only cookies; passwords are hashed with bcrypt. There is no public self-registration endpoint.

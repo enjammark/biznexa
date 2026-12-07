@@ -327,3 +327,16 @@ model InvoicePayment {
   createdAt DateTime      @default(now())
   @@index([invoiceId, paidAt])
 }
+
+
+model EmailVerification {
+  email        String   @id
+  name         String   @db.VarChar(120)
+  passwordHash String
+  codeHash     String
+  expiresAt    DateTime
+  attempts     Int      @default(0)
+  sentAt       DateTime @default(now())
+  createdAt    DateTime @default(now())
+  @@index([expiresAt])
+}
