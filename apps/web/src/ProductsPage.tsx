@@ -116,18 +116,18 @@ const visible = products.filter((product) =>
   );
 
   return <section className="module-page">
-    <div className="module-heading"><div><p className="eyebrow">CATALOGUE</p><h2>Products</h2><p>Manage your product catalogue and stock levels.</p></div><button className="primary" onClick={() => setShowForm(!showForm)}><Plus size={16}/> Add product</button></div>
+    <div className="module-heading"><div><p className="eyebrow">CATALOGUE</p><h2>{t("Products")}</h2><p>{t("Manage your product catalogue and stock levels.")}</p></div><button className="primary" onClick={() => setShowForm(!showForm)}><Plus size={16}/> {t("Add product")}</button></div>
     {showForm && <form className="product-form" onSubmit={submit}>
-      <div className="form-title"><b>Add a product</b><span>Required fields are marked in the form.</span></div>
+      <div className="form-title"><b>{t("Add a product")}</b><span>{t("Required fields are marked in the form.")}</span></div>
       <div className="form-grid">
-        <label>Item type<select value={form.type} onChange={e=>setForm({...form,type:e.target.value,stock:e.target.value==="SERVICE"?"0":form.stock,reorderAt:e.target.value==="SERVICE"?"0":form.reorderAt})}><option value="PRODUCT">Physical product</option><option value="SERVICE">Service (no stock)</option></select></label>
+        <label>{t("Item type")}<select value={form.type} onChange={e=>setForm({...form,type:e.target.value,stock:e.target.value==="SERVICE"?"0":form.stock,reorderAt:e.target.value==="SERVICE"?"0":form.reorderAt})}><option value="PRODUCT">{t("Physical product")}</option><option value="SERVICE">{t("Service (no stock)")}</option></select></label>
         <label>Product name<input required maxLength={160} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="e.g. Wireless keyboard"/></label>
-        <label>SKU<input required maxLength={64} value={form.sku} onChange={e=>setForm({...form,sku:e.target.value})} placeholder="e.g. KB-1001"/></label>
-        <label>Barcode<input maxLength={120} value={form.barcode} onChange={e=>setForm({...form,barcode:e.target.value})} placeholder="Scan or enter barcode"/></label>
+        <label>{t("SKU")}<input required maxLength={64} value={form.sku} onChange={e=>setForm({...form,sku:e.target.value})} placeholder="e.g. KB-1001"/></label>
+        <label>{t("Barcode")}<input maxLength={120} value={form.barcode} onChange={e=>setForm({...form,barcode:e.target.value})} placeholder="Scan or enter barcode"/></label>
         <label>Unit price (BHD)<input required type="number" min="0" step="0.001" value={form.price} onChange={e=>setForm({...form,price:e.target.value})} placeholder="0.000"/></label>
         <label>Opening stock<input required disabled={form.type==="SERVICE"} type="number" min="0" step="1" value={form.stock} onChange={e=>setForm({...form,stock:e.target.value})}/></label>
         <label>Reorder level<input required disabled={form.type==="SERVICE"} type="number" min="0" step="1" value={form.reorderAt} onChange={e=>setForm({...form,reorderAt:e.target.value})}/></label>
-        <label>Category<select value={form.categoryId} onChange={e=>setForm({...form,categoryId:e.target.value})}><option value="">Uncategorised</option>{categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+        <label>{t("Category")}<select value={form.categoryId} onChange={e=>setForm({...form,categoryId:e.target.value})}><option value="">Uncategorised</option>{categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
         <label>Product photo URL<input type="url" value={form.imageUrl} onChange={e=>setForm({...form,imageUrl:e.target.value})} placeholder="https://example.com/product.jpg"/></label>
       </div>
       <div className="category-quick-add"><input value={newCategory} onChange={e=>setNewCategory(e.target.value)} placeholder="New category name"/><button type="button" className="secondary" disabled={!newCategory.trim()} onClick={()=>void addCategory()}>Add category</button></div>
