@@ -1,10 +1,12 @@
 import { FormEvent, useEffect, useState, type ChangeEvent } from "react";
 import { Plus, RefreshCw, Truck, ClipboardList, Upload } from "lucide-react";
 import { parseCsv,csvHeaderMap } from "./csv";
+import { useLanguage } from "./i18n";
 type Supplier={id:string;name:string;contactName?:string|null;email?:string|null;phone?:string|null;address?:string|null};
 type Product={id:string;sku:string;name:string;cost:string;stock:number;type:"PRODUCT"|"SERVICE"};
 type Order={id:string;orderNumber:string;status:string;createdAt:string;supplier:{name:string};items:{id:string;quantity:number;receivedQuantity:number;unitCost:string;product:{name:string;sku:string}}[]};
 export default function PurchasingPage(){
+ const {t}=useLanguage();
  const [suppliers,setSuppliers]=useState<Supplier[]>([]),[products,setProducts]=useState<Product[]>([]),[orders,setOrders]=useState<Order[]>([]);
  const [form,setForm]=useState({name:"",contactName:"",email:"",phone:""}),[supplierId,setSupplierId]=useState(""),[orderLines,setOrderLines]=useState([{productId:"",quantity:"1",unitCost:"0.000"}]),[notes,setNotes]=useState("");
  const [importingSuppliers,setImportingSuppliers]=useState(false),[importMessage,setImportMessage]=useState("");const [showSupplier,setShowSupplier]=useState(false),[showOrder,setShowOrder]=useState(false),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
