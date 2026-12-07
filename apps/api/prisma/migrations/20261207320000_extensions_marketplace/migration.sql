@@ -1,4 +1,5 @@
 ALTER TABLE "BusinessSettings" ADD COLUMN "businessType" VARCHAR(32) NOT NULL DEFAULT 'RETAIL';
+ALTER TABLE "BusinessSettings" ADD COLUMN "plan" VARCHAR(16) NOT NULL DEFAULT 'FREE';
 
 CREATE TYPE "IntegrationProvider" AS ENUM ('WHATSAPP','GOOGLE_APPS_SCRIPT','GOOGLE_SIGN_IN','OLLAMA','PAYMENT_GATEWAY','BANK_FEED','ECOMMERCE','DELIVERY','GENERIC_WEBHOOK');
 CREATE TYPE "IntegrationConnectionStatus" AS ENUM ('NOT_CONFIGURED','CONFIGURED','CONNECTED','ERROR');
@@ -25,7 +26,7 @@ CREATE TABLE "MarketplaceAddon" (
  "packageUrl" VARCHAR(500) NOT NULL, "checksum" VARCHAR(64) NOT NULL, "signature" VARCHAR(1000) NOT NULL,
  "signatureVerified" BOOLEAN NOT NULL DEFAULT false, "permissions" JSONB NOT NULL,
  "compatibility" JSONB NOT NULL, "status" "AddonReviewStatus" NOT NULL DEFAULT 'DRAFT',
- "submittedById" TEXT NOT NULL, "reviewedById" TEXT, "approvedAt" TIMESTAMP(3),
+ "submittedById" TEXT NOT NULL, "reviewedById" TEXT, "approvedAt" TIMESTAMP(3), "reviewNotes" VARCHAR(1000),
  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "updatedAt" TIMESTAMP(3) NOT NULL,
  CONSTRAINT "MarketplaceAddon_pkey" PRIMARY KEY ("id")
 );
