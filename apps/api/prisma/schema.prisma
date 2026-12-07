@@ -136,6 +136,8 @@ model Sale {
   items         SaleItem[]
   tenders       PaymentTender[]
   createdAt     DateTime      @default(now())
+  locationId    String?
+  location      Location?     @relation(fields: [locationId], references: [id], onDelete: SetNull)
 
   @@index([createdAt])
   @@index([customerId])
