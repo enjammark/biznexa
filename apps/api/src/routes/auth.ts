@@ -1,5 +1,5 @@
 import { Router, type Response } from "express";
-import { randomInt } from "node:crypto";
+import { randomInt, createHash } from "node:crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
@@ -8,6 +8,21 @@ import { COOKIE_NAME, requireAuth, requireOwner } from "../middleware/auth.js";
 import { normalizeE164, sendWhatsAppOtp } from "../lib/whatsapp.js";
 
 export const authRouter = Router();
+async function consumeAuthRateLimit(req:import("express").Request,scope:string,identity:string,limit:number) {
+  const secret=process.env.JWT_SECRET||"biznexa-auth-rate-limit";
+  const key=createHash("sha256").update(secret+":"+scope+":"+(req.ip||req.socket.remoteAddress||"unknown")+":"+identity.toLowerCase()).digest("hex");
+  const now=new Date(),windowMs=15*60*1000;
+  try{
+    return await prisma.$transaction(async tx=>{
+      const row=await tx.authRateLimit.findUnique({where:{key}});
+      if(!row){await tx.authRateLimit.create({data:{key,windowStart:now,count:1}});return true;}
+      if(now.getTime()-row.windowStart.getTime()>=windowMs){await tx.authRateLimit.update({where:{key},data:{windowStart:now,count:1}});return true;}
+      if(row.count>=limit)return false;
+      await tx.authRateLimit.update({where:{key},data:{count:{increment:1}}});
+      return true;
+    },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+  }catch{return false;}
+}
 const loginSchema = z.object({
   email: z.string().trim().email().max(254),
   password: z.string().min(1).max(200),
@@ -29,6 +44,7 @@ authRouter.post("/login", async (req, res) => {
     res.status(400).json({ error: "Enter a valid email address and password." });
     return;
   }
+  if (!await consumeAuthRateLimit(req,"login",parsed.data.email,10)) { res.status(429).json({error:"Too many sign-in attempts. Wait 15 minutes and try again."}); return; }
   const secret = process.env.JWT_SECRET;
   if (!secret || secret.length < 32) {
     res.status(503).json({ error: "Authentication is not configured. Set a JWT_SECRET of at least 32 characters." });
@@ -64,6 +80,7 @@ authRouter.post("/register/request-otp", async (req, res) => {
     return;
   }
   const email = parsed.data.email.toLowerCase();
+  if (!await consumeAuthRateLimit(req,"register-request",email,3)) { res.status(429).json({error:"Too many verification requests. Wait 15 minutes and try again."}); return; }
   let phone: string | null = null;
   if (parsed.data.channel === "WHATSAPP") {
     try { phone = normalizeE164(parsed.data.phone || ""); }
