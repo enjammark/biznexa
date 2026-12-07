@@ -9,6 +9,7 @@ const createProductSchema = z.object({
   sku: z.string().trim().min(1).max(64),
   name: z.string().trim().min(1).max(160),
   description: z.string().trim().max(1000).optional(),
+  imageUrl: z.string().url().max(2048).optional(),
   price: z.number().finite().nonnegative(),
   cost: z.number().finite().nonnegative().optional(),
   stock: z.number().int().nonnegative().default(0),
@@ -20,7 +21,7 @@ productsRouter.get("/", requireAuth, async (_req, res) => {
   try {
     const products = await prisma.product.findMany({
       where: { active: true },
-      select: { id: true, sku: true, name: true, description: true, price: true, stock: true, reorderAt: true, active: true, categoryId: true, category: { select: { id: true, name: true } }, createdAt: true, updatedAt: true },
+      select: { id: true, sku: true, name: true, description: true, imageUrl: true, price: true, stock: true, reorderAt: true, active: true, categoryId: true, category: { select: { id: true, name: true } }, createdAt: true, updatedAt: true },
       orderBy: { name: "asc" },
       take: 250,
     });
