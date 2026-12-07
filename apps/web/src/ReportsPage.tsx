@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLanguage } from "./i18n";
 import { BarChart3, Download, RefreshCw, TrendingUp } from "lucide-react";
 
 type Period = "TODAY" | "7D" | "MONTH" | "ALL";
