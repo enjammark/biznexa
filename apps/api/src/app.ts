@@ -1,5 +1,6 @@
 import cors from "cors";
 import express from "express";
+import type { Request } from "express";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import { authRouter } from "./routes/auth.js";
@@ -19,8 +20,17 @@ import { financeRouter } from "./routes/finance.js";
 
 export const app = express();
 app.use(helmet());
-app.use(cors({ origin: process.env.WEB_ORIGIN ?? "http://localhost:5173", credentials: true }));
-app.use(express.json({ limit: "1mb" }));
+const allowedOrigins = new Set([
+  process.env.WEB_ORIGIN ?? "http://localhost:5173",
+  ...(process.env.PUBLIC_SUPPORT_ALLOWED_ORIGINS ?? "").split(",").map(value => value.trim()).filter(Boolean),
+]);
+app.use(cors({ origin: (origin, callback) => {
+  if (!origin || allowedOrigins.has(origin)) callback(null, true);
+  else callback(new Error("Origin is not allowed by BizNexa CORS policy."));
+}, credentials: true }));
+app.use(express.json({ limit: "1mb", verify: (req, _res, buffer) => {
+  (req as Request & { rawBody?: Buffer }).rawBody = Buffer.from(buffer);
+} }));
 app.use(cookieParser());
 
 app.get("/api/health", (_req, res) => {
