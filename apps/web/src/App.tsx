@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import ProductsPage from "./ProductsPage";
 import PosPage from "./PosPage";
 import ReportsPage from "./ReportsPage";
+import CustomersPage from "./CustomersPage";
 import LoginPage from "./LoginPage";
 import { Activity, BarChart3, Bell, Boxes, ChevronDown, CircleHelp, CreditCard, LayoutDashboard, LogOut, Package, Search, Settings, ShoppingCart, Users } from "lucide-react";
 
@@ -67,7 +68,7 @@ export default function App() {
         {page === "Products" || page === "Inventory" ? <ProductsPage /> :
          page === "Point of sale" ? <PosPage /> :
          page === "Sales & reports" && canSeeReports ? <ReportsPage /> :
-         page === "Customers" ? <section className="module-page"><div className="module-heading"><div><p className="eyebrow">RELATIONSHIPS</p><h2>Customers</h2><p>Customer management is in the next build stage.</p></div></div><div className="empty-state"><b>Customer records are coming next</b><p>POS checkout and stock deduction are the current focus.</p></div></section> :
+         page === "Customers" ? <CustomersPage /> :
          <>
           <div className="welcome"><div><p className="eyebrow">YOUR BUSINESS AT A GLANCE</p><h1>Welcome back, {user.name.split(" ")[0]} <span>✦</span></h1><p className="muted">A clearer view of your business starts here.</p></div><button className="primary" onClick={()=>setPage("Point of sale")}><CreditCard size={17}/> New sale</button></div>
           <div className="notice"><Activity size={18}/><p><b>Your BizNexa workspace is ready.</b> Add your products, then use Point of sale to record your first transaction.</p><span>Getting started</span></div>
