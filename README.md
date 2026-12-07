@@ -53,7 +53,7 @@ The initial business setup is one business with one location. Planned roles are 
 3. Create a dedicated PostgreSQL database for BizNexa. Do not reuse a database from another project.
 4. Copy `.env.example` to `.env` and set `DATABASE_URL` to the BizNexa database connection string.
 5. Set `JWT_SECRET`, `OWNER_EMAIL`, `OWNER_PASSWORD` (at least 12 characters) and `OWNER_NAME` in your private `.env` file. Keep these values out of GitHub.
-6. Run `npm run db:generate` and then `npm run db:migrate`.
+6. Run `npm run db:generate` and then `npm run db:migrate` against a new, empty BizNexa database. The initial migration creates the application schema; do not point it at an existing database with tables or data. If a BizNexa database already contains data, stop and prepare a reviewed baseline procedure first—never reset or drop it.
 7. Create the first owner account with `npm run db:seed -w @biznexa/api`.
 8. Start the app with `npm run dev`. Open the forwarded web port (5173); the API uses port 4000.
 
