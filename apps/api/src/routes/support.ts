@@ -1,7 +1,7 @@
 import { Router } from "express";
 import type { Request } from "express";
 import { randomBytes, createHmac, timingSafeEqual, createHash } from "node:crypto";
-import jwt from "jsonwebtoken";
+import jwt, { type JwtPayload } from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
@@ -120,7 +120,7 @@ function publicTicketToken(ticketId:string) {
 function verifyPublicTicketToken(token:string,ticketId:string) {
   const secret=process.env.JWT_SECRET;
   if(!secret||secret.length<32)return false;
-  try{const decoded=jwt.verify(token,secret,{issuer:"biznexa-support"});return typeof decoded==="object"&&decoded!==null&&decoded.sub===ticketId&&(decoded as jwt.JwtPayload).scope==="public-support";}catch{return false;}
+  try{const decoded=jwt.verify(token,secret,{issuer:"biznexa-support"});return typeof decoded==="object"&&decoded!==null&&decoded.sub===ticketId&&(decoded as JwtPayload).scope==="public-support";}catch{return false;}
 }
 async function handleExternalInbound(ticketId:string,content:string) {
   if(isSensitive(content)){
