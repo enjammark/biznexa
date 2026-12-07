@@ -90,7 +90,7 @@ export default function InventoryPage() {
   return <section className="module-page">
     <div className="module-heading">
       <div><p className="eyebrow">STOCK CONTROL</p><h2>{t("Inventory adjustments")}</h2><p>{t("Correct stock counts with a recorded reason and a complete movement history.")}</p></div>
-      <div className="toolbar-actions"><label className="secondary" style={{cursor:"pointer"}}><Upload size={14}/>{importing?"Importing…":t("Import opening balances")}<input type="file" accept=".csv,text/csv" onChange={importOpeningBalances} disabled={importing} style={{display:"none"}}/></label><button className="secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={15}/> {t("Refresh")}</button></div>
+      <div className="toolbar-actions"><label className="secondary" style={{cursor:"pointer"}}><Upload size={14}/>{importing?"Importing…":t("Import opening balances")}<input type="file" accept=".csv,text/csv" onChange={importOpeningBalances} disabled={importing} style={{display:"none"}}/></label><a className="secondary" href="/api/exports/inventory.xls">{t("Export Excel")}</a><button className="secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={15}/> {t("Refresh")}</button></div>
     </div>
     <div className="stats">
       <article><div className="stat-head">{t("Active items")}</div><strong>{products.length}</strong><small>{t("Available in the catalogue")}</small></article>
