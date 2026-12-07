@@ -34,7 +34,7 @@ const teamRoles = ["OWNER","ADMIN","MANAGER","SUPPORT_AGENT","SUPPORT_SUPERVISOR
 const isTeam = (role:string) => teamRoles.includes(role);
 const isManager = (role:string) => ["OWNER","ADMIN","MANAGER","SUPPORT_SUPERVISOR"].includes(role);
 const isSensitive = (message:string) => /human|agent|complain|complaint|refund|chargeback|payment dispute|fraud|security|password|delete my account|personal data/i.test(message);
-const baseUrl = () => (process.env.OLLAMA_BASE_URL || "http://localhost:11434").replace(/\\/+$/, "");
+const baseUrl = () => (process.env.OLLAMA_BASE_URL || "http://localhost:11434").replace(/\/+$/, "");
 const timeoutMs = () => Math.min(180000, Math.max(5000, Number(process.env.OLLAMA_TIMEOUT_MS || 60000)));
 async function ollama(model:string, messages:{role:"system"|"user"|"assistant";content:string}[]) {
   const response = await fetch(baseUrl()+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(timeoutMs()),body:JSON.stringify({model,stream:false,messages,options:{temperature:0.2,num_predict:700}})});
