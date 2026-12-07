@@ -33,7 +33,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
 }
 
 export function requireOwner(req: Request, res: Response, next: NextFunction) {
-  if (!req.authUser || !["OWNER", "ADMIN"].includes(req.authUser.role)) {
+  if (!req.authUser || !["OWNER", "ADMIN", "MANAGER"].includes(req.authUser.role)) {
     res.status(403).json({ error: "Only the owner or an administrator can perform this action." });
     return;
   }
