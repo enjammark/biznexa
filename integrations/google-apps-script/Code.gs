@@ -22,7 +22,7 @@ function doPost(e) {
       var supportRecipient = safe_(payload.recipient, 254);
       var supportSubject = safe_(payload.subject, 180);
       var supportBody = safeBody_(payload.body, 5000);
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(supportRecipient) || !supportSubject || !supportBody) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportRecipient) || !supportSubject || !supportBody) {
         return json_({ ok: false, error: "Invalid support email." }, 400);
       }
       MailApp.sendEmail({ to: supportRecipient, subject: supportSubject, body: supportBody, name: "BizNexa Support" });
@@ -155,10 +155,10 @@ function parseSender_(value) {
   var match = text.match(/^(.*?)<([^<>]+)>$/);
   var email = (match ? match[2] : text).trim().toLowerCase();
   var name = (match ? match[1] : "").replace(/^["']|["']$/g, "").trim();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("Invalid sender address.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Invalid sender address.");
   return { email: email, name: name.slice(0, 120) || email };
 }
 
 function safeBody_(value, maxLength) {
-  return String(value == null ? "" : value).replace(/\\r/g, "").slice(0, maxLength);
+  return String(value == null ? "" : value).replace(/\r/g, "").slice(0, maxLength);
 }
