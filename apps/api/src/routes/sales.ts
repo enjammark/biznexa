@@ -3,6 +3,7 @@ import { Router } from "express";
 import { PaymentMethod, Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
+import { sendBusinessAlert } from "../lib/notifications.js";
 import { requireAuth, requireOwner } from "../middleware/auth.js";
 
 export const salesRouter = Router();
@@ -103,7 +104,7 @@ salesRouter.post("/", requireAuth, async (req, res) => {
         });
       }
 
-      return tx.sale.create({
+      const createdSale = await tx.sale.create({
         data: {
           receiptNumber,
           subtotal: new Prisma.Decimal(toBhd(subtotalFils)),
@@ -122,9 +123,19 @@ salesRouter.post("/", requireAuth, async (req, res) => {
         },
         include: { items: { include: { product: { select: { name: true, sku: true } } } }, customer: true },
       });
+      return { ...createdSale, lowStockAlerts: lines.flatMap((line) => {
+        const product = products.find((item) => item.id === line.productId)!;
+        const remaining = product.stock - line.quantity;
+        return remaining <= product.reorderAt && product.stock > product.reorderAt
+          ? [{ sku: product.sku, productName: product.name, remaining, reorderAt: product.reorderAt }]
+          : [];
+      }) };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
-    res.status(201).json({ data: sale });
+    void sendBusinessAlert({ type: "sale_completed", sale: { receiptNumber: sale.receiptNumber, total: sale.total.toString(), currency: process.env.DEFAULT_CURRENCY ?? "BHD", paymentMethod: sale.paymentMethod, itemCount: sale.items.reduce((sum, item) => sum + item.quantity, 0), occurredAt: sale.createdAt.toISOString() } });
+    for (const product of sale.lowStockAlerts) void sendBusinessAlert({ type: "low_stock", product: { ...product, occurredAt: new Date().toISOString() } });
+    const { lowStockAlerts: _lowStockAlerts, ...publicSale } = sale;
+    res.status(201).json({ data: publicSale });
   } catch (error) {
     if (error instanceof Error && error.message === "PRODUCT_NOT_FOUND") {
       res.status(400).json({ error: "One or more products are unavailable." });
