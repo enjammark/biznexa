@@ -19,7 +19,8 @@ export default function ProductsPage() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [importing,setImporting]=useState(false);
-  const [importMessage,setImportMessage]=useState("");\n  const [importError,setImportError]=useState("");
+  const [importMessage,setImportMessage]=useState("");
+  const [importError,setImportError]=useState("");
   const [form, setForm] = useState({ sku: "", barcode: "", type: "PRODUCT", name: "", price: "", stock: "0", reorderAt: "0", categoryId: "", imageUrl: "" });
 
   async function loadProducts() {
