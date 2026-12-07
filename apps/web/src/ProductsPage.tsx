@@ -7,6 +7,7 @@ type Category = { id: string; name: string };
 type ProductResponse = { data: Product[] };
 
 export default function ProductsPage() {
+ const {t}=useLanguage();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [newCategory, setNewCategory] = useState("");
