@@ -165,6 +165,8 @@ model StockMovement {
   beforeStock Int
   afterStock  Int
   reason      String   @db.VarChar(240)
+  locationId  String?
+  location    Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
 
   @@index([productId, createdAt])
@@ -435,6 +437,8 @@ model Location {
   isDefault   Boolean  @default(false)
   active      Boolean  @default(true)
   stocks      LocationStock[]
+  sales       Sale[]
+  stockMovements StockMovement[]
   outgoingTransfers WarehouseTransfer[] @relation("TransferFrom")
   incomingTransfers WarehouseTransfer[] @relation("TransferTo")
   createdAt   DateTime @default(now())
