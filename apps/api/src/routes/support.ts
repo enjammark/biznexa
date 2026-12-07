@@ -1,4 +1,5 @@
 import { Router } from "express";
+import type { Request } from "express";
 import { randomBytes, createHmac, timingSafeEqual, createHash } from "node:crypto";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
@@ -300,4 +301,101 @@ supportRouter.get("/metrics",requireAuth,requireOwner,async(_req,res)=>{
    byChannel,agents:agents.map(a=>({...a,activeTickets:workloadById.get(a.id)||0}))
   }});
  }catch{res.status(503).json({error:"Support metrics are unavailable."});}
+});
+
+const publicTicketSchema=z.object({
+ name:z.string().trim().min(2).max(120),email:z.string().trim().email().max(254),
+ phone:z.string().trim().max(30).optional(),subject:z.string().trim().min(4).max(180),
+ message:z.string().trim().min(5).max(5000),website:z.string().optional()
+});
+supportRouter.post("/public/tickets",async(req,res)=>{
+ const p=publicTicketSchema.safeParse(req.body);if(!p.success){res.status(400).json({error:"Enter your name, valid email, subject and message.",details:p.error.flatten()});return;}
+ if(p.data.website){res.status(200).json({data:{ticketNumber:"",token:"",messages:[]}});return;}
+ const ip=req.ip||req.socket.remoteAddress||"unknown";
+ try{
+  if(!await publicRateAllowed(ip)){res.status(429).json({error:"Too many support messages. Please wait 15 minutes before trying again."});return;}
+  let phone:string|null=null;if(p.data.phone){try{phone=normalizeE164(p.data.phone);}catch(error){res.status(400).json({error:error instanceof Error?error.message:"Enter a valid phone number."});return;}}
+  const ticket=await prisma.supportTicket.create({data:{ticketNumber:ticketNumber(),subject:p.data.subject,channel:"WEB",customerName:p.data.name,customerEmail:p.data.email.toLowerCase(),customerPhone:phone,messages:{create:{senderType:"CUSTOMER",content:p.data.message}}}});
+  await handleExternalInbound(ticket.id,p.data.message);
+  const data=await prisma.supportTicket.findUnique({where:{id:ticket.id},include:{messages:{where:{isInternal:false},orderBy:{createdAt:"asc"}}}});
+  res.status(201).json({data:{ticketNumber:ticket.ticketNumber,token:publicTicketToken(ticket.id),status:data?.status,messages:data?.messages||[]}});
+ }catch{res.status(503).json({error:"Your support request could not be saved. Please try again."});}
+});
+supportRouter.get("/public/tickets/:id",async(req,res)=>{
+ const token=(req.header("authorization")||"").replace(/^Bearer\\s+/i,"");
+ if(!verifyPublicTicketToken(token,String(req.params.id))){res.status(401).json({error:"Support session expired. Start a new support request."});return;}
+ try{const data=await prisma.supportTicket.findUnique({where:{id:String(req.params.id),channel:"WEB"},include:{messages:{where:{isInternal:false},orderBy:{createdAt:"asc"}}}});if(!data){res.status(404).json({error:"Support ticket not found."});return;}res.json({data:{ticketNumber:data.ticketNumber,status:data.status,messages:data.messages}});}
+ catch{res.status(503).json({error:"Support conversation is unavailable."});}
+});
+supportRouter.post("/public/tickets/:id/messages",async(req,res)=>{
+ const id=String(req.params.id),token=(req.header("authorization")||"").replace(/^Bearer\\s+/i,"");
+ if(!verifyPublicTicketToken(token,id)){res.status(401).json({error:"Support session expired. Start a new support request."});return;}
+ const p=z.object({content:z.string().trim().min(1).max(5000)}).safeParse(req.body);if(!p.success){res.status(400).json({error:"Enter a valid message."});return;}
+ try{
+  if(!await publicRateAllowed(req.ip||req.socket.remoteAddress||"unknown")){res.status(429).json({error:"Too many messages. Please wait before trying again."});return;}
+  const ticket=await prisma.supportTicket.findUnique({where:{id,channel:"WEB"}});if(!ticket){res.status(404).json({error:"Support ticket not found."});return;}
+  await prisma.supportMessage.create({data:{ticketId:id,senderType:"CUSTOMER",content:p.data.content}});
+  await prisma.supportTicket.update({where:{id},data:{lastMessageAt:new Date(),status:"OPEN"}});
+  await handleExternalInbound(id,p.data.content);
+  const data=await prisma.supportTicket.findUnique({where:{id},include:{messages:{where:{isInternal:false},orderBy:{createdAt:"asc"}}}});
+  res.status(201).json({data:{status:data?.status,messages:data?.messages||[]}});
+ }catch{res.status(503).json({error:"Your message could not be sent."});}
+});
+
+function secureEqual(a:string,b:string) {
+ const left=Buffer.from(a),right=Buffer.from(b);
+ return left.length===right.length&&timingSafeEqual(left,right);
+}
+supportRouter.get("/webhooks/whatsapp",(req,res)=>{
+ const mode=String(req.query["hub.mode"]||""),token=String(req.query["hub.verify_token"]||""),challenge=String(req.query["hub.challenge"]||"");
+ const expected=process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN||"";
+ if(mode==="subscribe"&&expected&&secureEqual(token,expected)){res.status(200).send(challenge);return;}
+ res.sendStatus(403);
+});
+type MetaMessage={id:string;from:string;type:string;text?:{body?:string};interactive?:{button_reply?:{title?:string};list_reply?:{title?:string}}};
+type MetaWebhook={entry?:Array<{changes?:Array<{value?:{messages?:MetaMessage[];contacts?:Array<{wa_id?:string;profile?:{name?:string}}>}}}>};
+async function processWhatsAppEvents(payload:MetaWebhook) {
+ for(const entry of payload.entry||[])for(const change of entry.changes||[])for(const message of change.value?.messages||[]){
+  const text=message.type==="text"?message.text?.body:message.interactive?.button_reply?.title||message.interactive?.list_reply?.title;
+  if(!text?.trim()||!message.from||!message.id)continue;
+  const externalId="wa:"+message.id;
+  if(await prisma.supportMessage.findUnique({where:{externalId},select:{id:true}}))continue;
+  let phone:string;try{phone=normalizeE164("+"+message.from);}catch{continue;}
+  const contact=change.value?.contacts?.find(c=>c.wa_id===message.from);
+  let ticket=await prisma.supportTicket.findFirst({where:{channel:"WHATSAPP",customerPhone:phone,status:{notIn:["RESOLVED","CLOSED"]}},orderBy:{lastMessageAt:"desc"}});
+  if(!ticket)ticket=await prisma.supportTicket.create({data:{ticketNumber:ticketNumber(),subject:"WhatsApp support request",channel:"WHATSAPP",customerName:(contact?.profile?.name||phone).slice(0,120),customerPhone:phone}});
+  try{
+   await prisma.supportMessage.create({data:{ticketId:ticket.id,senderType:"CUSTOMER",content:text.slice(0,5000),externalId,deliveryStatus:"RECEIVED"}});
+   await prisma.supportTicket.update({where:{id:ticket.id},data:{lastMessageAt:new Date(),status:"OPEN"}});
+   await handleExternalInbound(ticket.id,text.slice(0,5000));
+  }catch(error){if(!(typeof error==="object"&&error!==null&&"code"in error&&error.code==="P2002"))throw error;}
+ }
+}
+supportRouter.post("/webhooks/whatsapp",async(req,res)=>{
+ const secret=process.env.WHATSAPP_APP_SECRET||"",raw=(req as Request&{rawBody?:Buffer}).rawBody;
+ const signature=String(req.header("x-hub-signature-256")||"");
+ if(!secret||!raw||!signature.startsWith("sha256=")){res.sendStatus(401);return;}
+ const expected="sha256="+createHmac("sha256",secret).update(raw).digest("hex");
+ if(!secureEqual(signature,expected)){res.sendStatus(401);return;}
+ const payload=req.body as MetaWebhook;
+ res.sendStatus(200);
+ void processWhatsAppEvents(payload).catch(()=>undefined);
+});
+
+supportRouter.post("/webhooks/email",async(req,res)=>{
+ const expected=process.env.GOOGLE_APPS_SCRIPT_WEBHOOK_TOKEN||"",provided=String(req.body?.token||"");
+ if(!expected||!secureEqual(provided,expected)){res.sendStatus(401);return;}
+ if(req.body?.type!=="support_email_received"){res.status(400).json({error:"Unsupported email event."});return;}
+ const p=z.object({senderEmail:z.string().email().max(254),senderName:z.string().trim().max(120).optional(),subject:z.string().trim().min(1).max(180),body:z.string().trim().min(1).max(5000),messageId:z.string().min(1).max(180)}).safeParse(req.body);
+ if(!p.success){res.status(400).json({error:"Invalid inbound support email."});return;}
+ try{
+  const externalId="email:"+p.data.messageId;
+  if(await prisma.supportMessage.findUnique({where:{externalId},select:{id:true}})){res.json({result:{ok:true,duplicate:true}});return;}
+  let ticket=await prisma.supportTicket.findFirst({where:{channel:"EMAIL",customerEmail:p.data.senderEmail.toLowerCase(),status:{notIn:["RESOLVED","CLOSED"]}},orderBy:{lastMessageAt:"desc"}});
+  if(!ticket)ticket=await prisma.supportTicket.create({data:{ticketNumber:ticketNumber(),subject:p.data.subject,channel:"EMAIL",customerName:(p.data.senderName||p.data.senderEmail).slice(0,120),customerEmail:p.data.senderEmail.toLowerCase()}});
+  await prisma.supportMessage.create({data:{ticketId:ticket.id,senderType:"CUSTOMER",content:p.data.body,externalId,deliveryStatus:"RECEIVED"}});
+  await prisma.supportTicket.update({where:{id:ticket.id},data:{lastMessageAt:new Date(),status:"OPEN"}});
+  await handleExternalInbound(ticket.id,p.data.body);
+  res.json({result:{ok:true,ticketNumber:ticket.ticketNumber}});
+ }catch{res.status(503).json({result:{ok:false,error:"Support email could not be processed."}});}
 });
