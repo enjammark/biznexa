@@ -67,6 +67,7 @@ salesRouter.post("/", requireAuth, async (req, res) => {
     return;
   }
 
+  const receiptNumber = "BNX-" + new Date().toISOString().replace(/[-:.TZ]/g, "").slice(0, 14) + "-" + randomUUID().slice(0, 6).toUpperCase();
   try {
     const sale = await prisma.$transaction(async (tx) => {
       const products = await tx.product.findMany({
@@ -89,11 +90,22 @@ salesRouter.post("/", requireAuth, async (req, res) => {
           data: { stock: { decrement: line.quantity } },
         });
         if (updated.count !== 1) throw new Error("INSUFFICIENT_STOCK");
+        const product = products.find((item) => item.id === line.productId)!;
+        await tx.stockMovement.create({
+          data: {
+            productId: line.productId,
+            userId: req.authUser!.id,
+            quantity: -line.quantity,
+            beforeStock: product.stock,
+            afterStock: product.stock - line.quantity,
+            reason: `Sale ${receiptNumber}`,
+          },
+        });
       }
 
       return tx.sale.create({
         data: {
-          receiptNumber: "BNX-" + new Date().toISOString().replace(/[-:.TZ]/g, "").slice(0, 14) + "-" + randomUUID().slice(0, 6).toUpperCase(),
+          receiptNumber,
           subtotal: new Prisma.Decimal(toBhd(subtotalFils)),
           vatRate: new Prisma.Decimal(vatRate.toFixed(2)),
           vatAmount: new Prisma.Decimal(toBhd(vatFils)),

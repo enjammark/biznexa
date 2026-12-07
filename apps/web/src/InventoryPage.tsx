@@ -1,0 +1,106 @@
+import { FormEvent, useEffect, useState } from "react";
+import { ArrowDownCircle, ArrowUpCircle, ClipboardList, RefreshCw } from "lucide-react";
+
+type Product = { id: string; sku: string; name: string; stock: number; reorderAt: number };
+type Movement = {
+  id: string;
+  quantity: number;
+  beforeStock: number;
+  afterStock: number;
+  reason: string;
+  createdAt: string;
+  product: { id: string; sku: string; name: string };
+  user: { name: string; role: string };
+};
+
+export default function InventoryPage() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [movements, setMovements] = useState<Movement[]>([]);
+  const [productId, setProductId] = useState("");
+  const [change, setChange] = useState("");
+  const [reason, setReason] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  async function load() {
+    setLoading(true);
+    setError("");
+    try {
+      const [p, m] = await Promise.all([
+        fetch("/api/products", { credentials: "include" }),
+        fetch("/api/inventory/movements", { credentials: "include" }),
+      ]);
+      const [pb, mb] = await Promise.all([p.json(), m.json()]);
+      if (!p.ok) throw new Error(pb.error ?? "Products could not be loaded.");
+      if (!m.ok) throw new Error(mb.error ?? "Inventory history could not be loaded.");
+      setProducts(pb.data as Product[]);
+      setMovements(mb.data as Movement[]);
+      setProductId(current => current || (pb.data[0]?.id ?? ""));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Inventory could not be loaded.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => { void load(); }, []);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/inventory/adjustments", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId, change: Number(change), reason }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error ?? "Adjustment could not be saved.");
+      setNotice(`Stock updated: ${body.data.beforeStock} → ${body.data.afterStock} for ${body.data.product.name}.`);
+      setChange("");
+      setReason("");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Adjustment could not be saved.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const selected = products.find(product => product.id === productId);
+  return <section className="module-page">
+    <div className="module-heading">
+      <div><p className="eyebrow">STOCK CONTROL</p><h2>Inventory adjustments</h2><p>Correct stock counts with a recorded reason and a complete movement history.</p></div>
+      <button className="secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={15}/> Refresh</button>
+    </div>
+    <div className="stats">
+      <article><div className="stat-head">Active products</div><strong>{products.length}</strong><small>Available in the catalogue</small></article>
+      <article><div className="stat-head">Low-stock items</div><strong>{products.filter(p => p.stock <= p.reorderAt).length}</strong><small>At or below reorder level</small></article>
+      <article><div className="stat-head">Recorded movements</div><strong>{movements.length}</strong><small>Latest 100 stock changes</small></article>
+    </div>
+    <form className="product-form" onSubmit={submit}>
+      <div className="form-title"><b>Adjust stock quantity</b><span>Use a positive number to add stock or a negative number to remove it.</span></div>
+      <div className="form-grid">
+        <label>Product<select required value={productId} onChange={e => setProductId(e.target.value)}><option value="">Select a product</option>{products.map(p => <option key={p.id} value={p.id}>{p.name} · {p.sku}</option>)}</select></label>
+        <label>Current stock<input readOnly value={selected?.stock ?? "—"}/></label>
+        <label>Quantity change<input required type="number" step="1" min="-1000000" max="1000000" value={change} onChange={e => setChange(e.target.value)} placeholder="e.g. 12 or -3"/></label>
+        <label>Reason<input required minLength={3} maxLength={240} value={reason} onChange={e => setReason(e.target.value)} placeholder="e.g. Physical stock count correction"/></label>
+      </div>
+      {selected && change && Number.isInteger(Number(change)) && <p className="muted">Expected stock after adjustment: <b>{selected.stock + Number(change)}</b></p>}
+      {error && <p className="inline-error">{error}</p>}
+      {notice && <p className="success-message">{notice}</p>}
+      <div className="form-actions"><button className="primary" disabled={saving || !productId || !change || !reason.trim() || Number(change) === 0}>{saving ? "Saving…" : "Save stock adjustment"}</button></div>
+    </form>
+    <div className="section-title"><div><h2><ClipboardList size={18}/> Stock movement history</h2><p>Who changed stock, when it changed, and the reason recorded</p></div></div>
+    {loading ? <div className="empty-state">Loading inventory history…</div> : error && !movements.length ? <div className="empty-state">{error}</div> :
+      <div className="product-table-wrap"><table className="product-table"><thead><tr><th>DATE</th><th>PRODUCT</th><th>CHANGE</th><th>BEFORE</th><th>AFTER</th><th>REASON</th><th>UPDATED BY</th></tr></thead><tbody>
+        {movements.map(m => <tr key={m.id}><td>{new Date(m.createdAt).toLocaleString()}</td><td><b>{m.product.name}</b><br/><small>{m.product.sku}</small></td><td><span className={m.quantity > 0 ? "stock-ok" : "stock-low"}>{m.quantity > 0 ? <ArrowUpCircle size={13}/> : <ArrowDownCircle size={13}/>}{m.quantity > 0 ? "+" : ""}{m.quantity}</span></td><td>{m.beforeStock}</td><td><b>{m.afterStock}</b></td><td>{m.reason}</td><td>{m.user.name}<br/><small>{m.user.role.toLowerCase()}</small></td></tr>)}
+        {movements.length === 0 && <tr><td colSpan={7} className="no-results">No manual stock adjustments recorded yet.</td></tr>}
+      </tbody></table></div>}
+  </section>;
+}
