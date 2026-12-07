@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Response } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
@@ -11,7 +11,7 @@ const loginSchema = z.object({
   password: z.string().min(1).max(200),
 });
 
-function sessionCookie(res: Parameters<Parameters<typeof authRouter.post>[1]>[1], token: string) {
+function sessionCookie(res: Response, token: string) {
   res.cookie(COOKIE_NAME, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
