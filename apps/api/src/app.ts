@@ -17,6 +17,7 @@ import { invoicesRouter } from "./routes/invoices.js";
 import { supportRouter } from "./routes/support.js";
 import { warehouseRouter } from "./routes/warehouse.js";
 import { financeRouter } from "./routes/finance.js";
+import { exportsRouter } from "./routes/exports.js";
 
 export const app = express();
 const proxyHops = Number(process.env.TRUST_PROXY_HOPS || 0);
@@ -53,4 +54,5 @@ app.use("/api/invoices", invoicesRouter);
 app.use("/api/support", supportRouter);
 app.use("/api/warehouse", warehouseRouter);
 app.use("/api/finance", financeRouter);
+app.use("/api/exports", exportsRouter);
 app.use((_req, res) => res.status(404).json({ error: "Not found" }));

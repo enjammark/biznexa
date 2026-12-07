@@ -586,3 +586,12 @@ model SupportRateLimit {
   updatedAt   DateTime @updatedAt
   @@index([updatedAt])
 }
+
+
+model AuthRateLimit {
+  key         String   @id
+  windowStart DateTime
+  count       Int      @default(0)
+  updatedAt   DateTime @updatedAt
+  @@index([updatedAt])
+}

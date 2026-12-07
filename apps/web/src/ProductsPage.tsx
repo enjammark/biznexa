@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState, type ChangeEvent } from "react";
+import { useLanguage } from "./i18n";
 import { Download, Plus, RefreshCw, Search, Upload } from "lucide-react";
 import { parseCsv, csvHeaderMap } from "./csv";
 
@@ -7,6 +8,7 @@ type Category = { id: string; name: string };
 type ProductResponse = { data: Product[] };
 
 export default function ProductsPage() {
+ const {t}=useLanguage();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [newCategory, setNewCategory] = useState("");
@@ -115,18 +117,18 @@ const visible = products.filter((product) =>
   );
 
   return <section className="module-page">
-    <div className="module-heading"><div><p className="eyebrow">CATALOGUE</p><h2>Products</h2><p>Manage your product catalogue and stock levels.</p></div><button className="primary" onClick={() => setShowForm(!showForm)}><Plus size={16}/> Add product</button></div>
+    <div className="module-heading"><div><p className="eyebrow">CATALOGUE</p><h2>{t("Products")}</h2><p>{t("Manage your product catalogue and stock levels.")}</p></div><button className="primary" onClick={() => setShowForm(!showForm)}><Plus size={16}/> {t("Add product")}</button></div>
     {showForm && <form className="product-form" onSubmit={submit}>
-      <div className="form-title"><b>Add a product</b><span>Required fields are marked in the form.</span></div>
+      <div className="form-title"><b>{t("Add a product")}</b><span>{t("Required fields are marked in the form.")}</span></div>
       <div className="form-grid">
-        <label>Item type<select value={form.type} onChange={e=>setForm({...form,type:e.target.value,stock:e.target.value==="SERVICE"?"0":form.stock,reorderAt:e.target.value==="SERVICE"?"0":form.reorderAt})}><option value="PRODUCT">Physical product</option><option value="SERVICE">Service (no stock)</option></select></label>
+        <label>{t("Item type")}<select value={form.type} onChange={e=>setForm({...form,type:e.target.value,stock:e.target.value==="SERVICE"?"0":form.stock,reorderAt:e.target.value==="SERVICE"?"0":form.reorderAt})}><option value="PRODUCT">{t("Physical product")}</option><option value="SERVICE">{t("Service (no stock)")}</option></select></label>
         <label>Product name<input required maxLength={160} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="e.g. Wireless keyboard"/></label>
-        <label>SKU<input required maxLength={64} value={form.sku} onChange={e=>setForm({...form,sku:e.target.value})} placeholder="e.g. KB-1001"/></label>
-        <label>Barcode<input maxLength={120} value={form.barcode} onChange={e=>setForm({...form,barcode:e.target.value})} placeholder="Scan or enter barcode"/></label>
+        <label>{t("SKU")}<input required maxLength={64} value={form.sku} onChange={e=>setForm({...form,sku:e.target.value})} placeholder="e.g. KB-1001"/></label>
+        <label>{t("Barcode")}<input maxLength={120} value={form.barcode} onChange={e=>setForm({...form,barcode:e.target.value})} placeholder="Scan or enter barcode"/></label>
         <label>Unit price (BHD)<input required type="number" min="0" step="0.001" value={form.price} onChange={e=>setForm({...form,price:e.target.value})} placeholder="0.000"/></label>
         <label>Opening stock<input required disabled={form.type==="SERVICE"} type="number" min="0" step="1" value={form.stock} onChange={e=>setForm({...form,stock:e.target.value})}/></label>
         <label>Reorder level<input required disabled={form.type==="SERVICE"} type="number" min="0" step="1" value={form.reorderAt} onChange={e=>setForm({...form,reorderAt:e.target.value})}/></label>
-        <label>Category<select value={form.categoryId} onChange={e=>setForm({...form,categoryId:e.target.value})}><option value="">Uncategorised</option>{categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+        <label>{t("Category")}<select value={form.categoryId} onChange={e=>setForm({...form,categoryId:e.target.value})}><option value="">Uncategorised</option>{categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
         <label>Product photo URL<input type="url" value={form.imageUrl} onChange={e=>setForm({...form,imageUrl:e.target.value})} placeholder="https://example.com/product.jpg"/></label>
       </div>
       <div className="category-quick-add"><input value={newCategory} onChange={e=>setNewCategory(e.target.value)} placeholder="New category name"/><button type="button" className="secondary" disabled={!newCategory.trim()} onClick={()=>void addCategory()}>Add category</button></div>
@@ -135,7 +137,7 @@ const visible = products.filter((product) =>
       <div className="form-actions"><button type="button" className="secondary" onClick={()=>setShowForm(false)}>Cancel</button><button className="primary" disabled={saving}>{saving?"Saving…":"Save product"}</button></div>
     </form>}
     {importMessage&&<p className="success-message">{importMessage}</p>}{importError&&<p className="inline-error">{importError}</p>}
-    <div className="product-toolbar"><div className="search-field"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search products or SKU"/></div><div className="toolbar-actions"><button className="secondary" onClick={exportCsv} disabled={!visible.length}><Download size={14}/> Export CSV</button><label className="secondary" style={{cursor:"pointer"}}><Upload size={14}/>{importing?"Importing…":"Import CSV"}<input type="file" accept=".csv,text/csv" onChange={importCsv} disabled={importing} style={{display:"none"}}/></label><button className={lowStockOnly?"secondary filter-active":"secondary"} onClick={()=>setLowStockOnly(!lowStockOnly)}>Low stock ({products.filter(p=>p.type==="PRODUCT"&&p.stock<=p.reorderAt).length})</button><button className="secondary" onClick={()=>void loadProducts()}><RefreshCw size={14}/> Refresh</button></div></div>
+    <div className="product-toolbar"><div className="search-field"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search products or SKU"/></div><div className="toolbar-actions"><button className="secondary" onClick={exportCsv} disabled={!visible.length}><Download size={14}/> {t("Export CSV")}</button><a className="secondary" href="/api/exports/products.xls">{t("Export Excel")}</a><label className="secondary" style={{cursor:"pointer"}}><Upload size={14}/>{importing?"Importing…":"Import CSV"}<input type="file" accept=".csv,text/csv" onChange={importCsv} disabled={importing} style={{display:"none"}}/></label><button className={lowStockOnly?"secondary filter-active":"secondary"} onClick={()=>setLowStockOnly(!lowStockOnly)}>Low stock ({products.filter(p=>p.type==="PRODUCT"&&p.stock<=p.reorderAt).length})</button><button className="secondary" onClick={()=>void loadProducts()}><RefreshCw size={14}/> Refresh</button></div></div>
     {error ? <div className="empty-state"><b>Products could not be loaded</b><p>{error}</p><small>Check that your dedicated BizNexa PostgreSQL database is configured and migrations have been applied.</small></div> :
       loading ? <div className="empty-state">Loading products…</div> :
       <div className="product-table-wrap"><table className="product-table"><thead><tr><th>ITEM</th><th>SKU / BARCODE</th><th>UNIT PRICE</th><th>ON HAND</th><th>REORDER AT</th><th>STATUS</th></tr></thead><tbody>

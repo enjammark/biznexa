@@ -119,6 +119,18 @@ The warehouse migration creates a default Main Location and backfills its stock 
 
 The finance module provides cash, bank and card-clearing accounts, opening balances, manual receipts/payments, expense posting, account transfers and an auditable ledger. POS tender receipts and invoice payments automatically post to the corresponding active account type/currency (creating a default account if needed). Existing expenses can be allocated to an account once. Account balances are derived from opening balance plus credits less debits. Transfers require matching currencies and available source funds.
 
+## Arabic and English interface
+
+The workspace now includes an English/Arabic language switch. Arabic sets the document language and right-to-left layout direction, including navigation, forms, tables, POS, inventory, invoices, finance, warehouse, support and login. The language choice is stored in the current browser. Some detailed operational messages and data-driven values may remain in English while the translation dictionary is expanded.
+
+## Excel-compatible exports
+
+CSV exports remain available. Excel downloads are provided as Excel 2003 SpreadsheetML workbooks with the `.xls` extension (not modern `.xlsx`), so they can be opened directly in Excel without adding a paid dependency. Export routes include products, customers, sales, inventory movements, invoices, expenses, financial ledger and warehouse transfers. Each export is limited to the latest 5,000 records.
+
+## Authentication throttling
+
+Login and registration OTP requests use persistent database-backed rate limits by IP and email/identity. Login attempts are capped at 10 per identity and 30 per IP per 15-minute window; OTP requests are capped at 3 per email and 10 per IP per window; OTP verification is capped at 10 per email and 20 per IP per window. OTP resend cooldown and five incorrect-code limit remain in force. Set `TRUST_PROXY_HOPS` to the trusted reverse-proxy hop count in production so IP-based limits use the actual client IP.
+
 ## Safety and data boundaries
 
 - Never commit `.env` files, passwords, JWT secrets, API keys, OTP secrets, database URLs or other credentials.

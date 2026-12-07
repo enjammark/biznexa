@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
+import { useLanguage } from "./i18n";
 import { BrainCircuit, CheckCircle2, Download, RefreshCw, Sparkles } from "lucide-react";
 
 type Health = {
@@ -26,6 +27,7 @@ const prompts = [
 ];
 
 export default function AIInsightsPage() {
+ const {t}=useLanguage();
   const [health, setHealth] = useState<Health | null>(null);
   const [question, setQuestion] = useState(prompts[0]);
   const [result, setResult] = useState<Insight | null>(null);
@@ -69,8 +71,8 @@ export default function AIInsightsPage() {
 
   return <section className="module-page">
     <div className="module-heading">
-      <div><p className="eyebrow">PRIVATE, LOCAL AI BUSINESS INTELLIGENCE</p><h2>AI insights</h2><p>Two Ollama models work together: one analyzes, the other independently reviews.</p></div>
-      <button className="secondary" onClick={() => void check()}><RefreshCw size={14}/> Check models</button>
+      <div><p className="eyebrow">PRIVATE, LOCAL AI BUSINESS INTELLIGENCE</p><h2>{t("AI insights")}</h2><p>{t("Two Ollama models work together: one analyzes, the other independently reviews.")}</p></div>
+      <button className="secondary" onClick={() => void check()}><RefreshCw size={14}/> {t("Check models")}</button>
     </div>
 
     <div className={ready ? "ai-status ai-status-ready" : "ai-status"}>
