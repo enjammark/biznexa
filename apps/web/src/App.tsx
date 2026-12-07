@@ -68,6 +68,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (user && ["SUPPORT_AGENT", "SUPPORT_SUPERVISOR"].includes(user.role)) setPage("Support centre");
+  }, [user]);
+
+  useEffect(() => {
     if (!user) {
       setSummary(null);
       return;
@@ -94,6 +98,7 @@ export default function App() {
   const canSeeReports = ["OWNER", "ADMIN", "MANAGER"].includes(user.role);
   const canManageBusiness = ["OWNER", "ADMIN"].includes(user.role);
   const visibleLinks = links.filter((item) => {
+    if (["SUPPORT_AGENT", "SUPPORT_SUPERVISOR"].includes(user.role)) return item.label === "Support centre";
     if (!canManageBusiness && ["Products", "Customers", "Purchasing", "Operations", "Invoices", "Accounting & banking"].includes(item.label)) return false;
     if (item.label === "Inventory" || item.label === "Warehouse" || item.label === "Sales & reports" || item.label === "AI insights") return canSeeReports;
     return true;
