@@ -43,12 +43,14 @@ purchasingRouter.post("/orders/:id/receive", requireAuth, requireOwner, async (r
  try {const data=await prisma.$transaction(async tx=>{
   const order=await tx.purchaseOrder.findUnique({where:{id:orderId}});if(!order)throw new Error("NOT_FOUND");if(order.status!==PurchaseOrderStatus.ORDERED && order.status!==PurchaseOrderStatus.PARTIALLY_RECEIVED)throw new Error("NOT_RECEIVABLE");
   const items=await tx.purchaseOrderItem.findMany({where:{purchaseOrderId:order.id}});
+  const location=await tx.location.findFirst({where:{isDefault:true,active:true},select:{id:true}});if(!location)throw new Error("LOCATION_NOT_FOUND");
   for(const item of items){const remaining=item.quantity-item.receivedQuantity;if(remaining<=0)continue;const product=await tx.product.findUnique({where:{id:item.productId},select:{stock:true,active:true}});if(!product||!product.active)throw new Error("PRODUCT_UNAVAILABLE");
    const updated=await tx.product.updateMany({where:{id:item.productId,active:true,stock:product.stock},data:{stock:{increment:remaining},cost:item.unitCost}});if(updated.count!==1)throw new Error("STOCK_CONFLICT");
-   await tx.stockMovement.create({data:{productId:item.productId,userId:req.authUser!.id,quantity:remaining,beforeStock:product.stock,afterStock:product.stock+remaining,reason:"Purchase "+order.orderNumber}});
+   await tx.locationStock.upsert({where:{locationId_productId:{locationId:location.id,productId:item.productId}},create:{locationId:location.id,productId:item.productId,quantity:remaining},update:{quantity:{increment:remaining}}});
+   await tx.stockMovement.create({data:{productId:item.productId,userId:req.authUser!.id,locationId:location.id,quantity:remaining,beforeStock:product.stock,afterStock:product.stock+remaining,reason:"Purchase "+order.orderNumber}});
    await tx.purchaseOrderItem.update({where:{id:item.id},data:{receivedQuantity:{increment:remaining}}});
   }
   return tx.purchaseOrder.update({where:{id:order.id},data:{status:PurchaseOrderStatus.RECEIVED,receivedAt:new Date()},include:{supplier:true,items:{include:{product:true}}}});
  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});res.json({data});
- }catch(error){const code=error instanceof Error?error.message:"";if(code==="NOT_FOUND"){res.status(404).json({error:"Purchase order not found."});return;}if(code==="NOT_RECEIVABLE"){res.status(409).json({error:"Only ordered or partially received purchase orders can be received."});return;}if(code==="STOCK_CONFLICT"){res.status(409).json({error:"Stock changed during receipt. Refresh and retry."});return;}res.status(409).json({error:"Purchase receipt failed. No partial stock update was committed."});}
+ }catch(error){const code=error instanceof Error?error.message:"";if(code==="LOCATION_NOT_FOUND"){res.status(503).json({error:"Default warehouse location is unavailable."});return;}if(code==="NOT_FOUND"){res.status(404).json({error:"Purchase order not found."});return;}if(code==="NOT_RECEIVABLE"){res.status(409).json({error:"Only ordered or partially received purchase orders can be received."});return;}if(code==="STOCK_CONFLICT"){res.status(409).json({error:"Stock changed during receipt. Refresh and retry."});return;}res.status(409).json({error:"Purchase receipt failed. No partial stock update was committed."});}
 });
