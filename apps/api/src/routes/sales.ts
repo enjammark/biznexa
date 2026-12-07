@@ -34,6 +34,21 @@ const bahrainDayRange = (date: Date) => {
   return { start: new Date(startUtc), end: new Date(startUtc + 24 * 60 * 60 * 1000) };
 };
 
+
+const reportRange = (period: unknown, now = new Date()) => {
+  const selected = period === "TODAY" || period === "7D" || period === "MONTH" || period === "ALL" ? period : "MONTH";
+  if (selected === "ALL") return { selected, where: {} as { gte?: Date; lt?: Date } };
+  if (selected === "TODAY") {
+    const range = bahrainDayRange(now);
+    return { selected, where: { gte: range.start, lt: range.end } };
+  }
+  if (selected === "7D") {
+    const today = bahrainDayRange(now);
+    return { selected, where: { gte: new Date(today.start.getTime() - 6 * 24 * 60 * 60 * 1000), lt: today.end } };
+  }
+  return { selected, where: { gte: bahrainMonthStart(now), lt: new Date(now.getTime() + 1) } };
+};
+
 salesRouter.post("/", requireAuth, async (req, res) => {
   const parsed = saleSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -112,28 +127,31 @@ salesRouter.post("/", requireAuth, async (req, res) => {
   }
 });
 
-salesRouter.get("/reports/summary", requireAuth, requireOwner, async (_req, res) => {
+salesRouter.get("/reports/summary", requireAuth, requireOwner, async (req, res) => {
   try {
-    const now = new Date();
-    const today = bahrainDayRange(now);
-    const monthStart = bahrainMonthStart(now);
-    const [todayAgg, monthAgg, topProducts, recentSales] = await Promise.all([
-      prisma.sale.aggregate({ where: { status: "COMPLETED", createdAt: { gte: today.start, lt: today.end } }, _sum: { total: true }, _count: { _all: true } }),
-      prisma.sale.aggregate({ where: { status: "COMPLETED", createdAt: { gte: monthStart, lte: now } }, _sum: { total: true }, _count: { _all: true } }),
+    const range = reportRange(req.query.period);
+    const where = { status: "COMPLETED" as const, createdAt: range.where };
+    const [summary, topProducts, recentSales] = await Promise.all([
+      prisma.sale.aggregate({ where, _sum: { total: true }, _count: { _all: true } }),
       prisma.saleItem.groupBy({
         by: ["productId"],
-        where: { sale: { status: "COMPLETED", createdAt: { gte: monthStart, lte: now } } },
+        where: { sale: where },
         _sum: { quantity: true, lineTotal: true },
         orderBy: { _sum: { quantity: "desc" } },
         take: 5,
       }),
-      prisma.sale.findMany({ where: { status: "COMPLETED" }, orderBy: { createdAt: "desc" }, take: 10, include: { customer: true, cashier: { select: { name: true } } } }),
+      prisma.sale.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        take: 10,
+        include: { customer: true, cashier: { select: { name: true } } },
+      }),
     ]);
     const products = await prisma.product.findMany({ where: { id: { in: topProducts.map((p) => p.productId) } }, select: { id: true, name: true, sku: true } });
     const names = new Map(products.map((p) => [p.id, p]));
     res.json({
-      today: { sales: todayAgg._count._all, revenue: todayAgg._sum.total ?? 0 },
-      month: { sales: monthAgg._count._all, revenue: monthAgg._sum.total ?? 0 },
+      period: range.selected,
+      summary: { sales: summary._count._all, revenue: summary._sum.total ?? 0 },
       topProducts: topProducts.map((p) => ({ ...names.get(p.productId), quantity: p._sum.quantity ?? 0, revenue: p._sum.lineTotal ?? 0 })),
       recentSales,
     });
@@ -142,16 +160,20 @@ salesRouter.get("/reports/summary", requireAuth, requireOwner, async (_req, res)
   }
 });
 
-
-salesRouter.get("/reports/export.csv", requireAuth, requireOwner, async (_req,res) => {
+salesRouter.get("/reports/export.csv", requireAuth, requireOwner, async (req,res) => {
   try {
+    const range = reportRange(req.query.period);
     const rows = await prisma.sale.findMany({
-      where: { status: "COMPLETED" },
+      where: { status: "COMPLETED", createdAt: range.where },
       include: { cashier: { select: { name: true } }, customer: { select: { name: true } }, items: { include: { product: { select: { name: true, sku: true } } } } },
       orderBy: { createdAt: "desc" },
       take: 10000,
     });
-    const cell = (value: unknown) => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+    const cell = (value: unknown) => {
+      const raw = String(value ?? "");
+      const safe = ["=", "+", "-", "@", "\t", "\r"].includes(raw[0] ?? "") ? "'" + raw : raw;
+      return '"' + safe.replace(/"/g, '""') + '"';
+    };
     const lines = [["Receipt","Date","Cashier","Customer","Product SKU","Product","Quantity","Unit Price (BHD)","Line Total (BHD)","Subtotal (BHD)","VAT Rate (%)","VAT Amount (BHD)","Total (BHD)","Payment Method"].map(cell).join(",")];
     for (const sale of rows) {
       for (const item of sale.items) {
@@ -169,6 +191,7 @@ salesRouter.get("/reports/export.csv", requireAuth, requireOwner, async (_req,re
     res.status(503).json({ error: "Unable to export sales report." });
   }
 });
+
 
 salesRouter.get("/", requireAuth, async (req, res) => {
   try {
