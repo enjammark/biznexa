@@ -6,7 +6,8 @@ import { requireAuth, requireOwner } from "../middleware/auth.js";
 export const productsRouter = Router();
 
 const createProductSchema = z.object({
-  sku: z.string().trim().min(1).max(64),\n  barcode: z.string().trim().max(120).optional(),\n  type: z.enum(["PRODUCT","SERVICE"]).default("PRODUCT"),
+  sku: z.string().trim().min(1).max(64),
+  barcode: z.string().trim().max(120).optional(),\n  type: z.enum(["PRODUCT","SERVICE"]).default("PRODUCT"),
   name: z.string().trim().min(1).max(160),
   description: z.string().trim().max(1000).optional(),
   imageUrl: z.string().url().max(2048).optional(),
@@ -42,6 +43,9 @@ productsRouter.post("/", requireAuth, requireOwner, async (req, res) => {
     const product = await prisma.product.create({
       data: {
         ...parsed.data,
+        barcode: parsed.data.barcode || null,
+        stock: parsed.data.type === "SERVICE" ? 0 : parsed.data.stock,
+        reorderAt: parsed.data.type === "SERVICE" ? 0 : parsed.data.reorderAt,
         price: parsed.data.price,
         cost: parsed.data.cost ?? 0,
       },
