@@ -19,6 +19,8 @@ import { warehouseRouter } from "./routes/warehouse.js";
 import { financeRouter } from "./routes/finance.js";
 
 export const app = express();
+const proxyHops = Number(process.env.TRUST_PROXY_HOPS || 0);
+if (Number.isInteger(proxyHops) && proxyHops > 0) app.set("trust proxy", proxyHops);
 app.use(helmet());
 const allowedOrigins = new Set([
   process.env.WEB_ORIGIN ?? "http://localhost:5173",
