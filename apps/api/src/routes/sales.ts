@@ -48,7 +48,7 @@ const reportRange = (period: unknown, now = new Date()) => {
   }
   return { selected, where: { gte: bahrainMonthStart(now), lt: new Date(now.getTime() + 1) } };
 };
-\nsalesRouter.post("/", requireAuth, async (req, res) => {
+salesRouter.post("/", requireAuth, async (req, res) => {
   const parsed = saleSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid sale details.", details: parsed.error.flatten() });
