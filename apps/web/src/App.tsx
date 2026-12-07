@@ -11,9 +11,10 @@ import InvoicesPage from "./InvoicesPage";
 import SupportPage from "./SupportPage";
 import FinancePage from "./FinancePage";
 import WarehousePage from "./WarehousePage";
+import ExtensionsPage from "./ExtensionsPage";
 import LoginPage from "./LoginPage";
 import { useLanguage } from "./i18n";
-import { Activity, BarChart3, Bell, Boxes, Truck, Wallet, ClipboardCheck, ChevronDown, CircleHelp, CreditCard, FileText, LayoutDashboard, LogOut, Package, Search, Settings, ShoppingCart, Sparkles, Users, Headset } from "lucide-react";
+import { Activity, BarChart3, Bell, Boxes, Truck, Wallet, ClipboardCheck, ChevronDown, CircleHelp, CreditCard, FileText, LayoutDashboard, LogOut, Package, Search, Settings, ShoppingCart, Sparkles, Users, Headset, Puzzle } from "lucide-react";
 
 type User = { id: string; name: string; email: string; role: string };
 type DashboardSummary = {
@@ -39,6 +40,7 @@ const links = [
   { label: "Sales & reports", icon: BarChart3 },
   { label: "AI insights", icon: Sparkles },
   { label: "Support centre", icon: Headset },
+  { label: "Extensions & integrations", icon: Puzzle },
 ];
 
 const formatMoney = (amount: string, currency: string) =>
@@ -52,6 +54,7 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [summaryError, setSummaryError] = useState("");
+  const [moduleSettings,setModuleSettings]=useState<Record<string,boolean>|null>(null);
 
   useEffect(() => {
     fetch("/api/health").then((r) => {
@@ -71,6 +74,11 @@ export default function App() {
 
   useEffect(() => {
     if (user && ["SUPPORT_AGENT", "SUPPORT_SUPERVISOR"].includes(user.role)) setPage("Support centre");
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) { setModuleSettings(null); return; }
+    fetch("/api/modules", { credentials: "include" }).then(async r => { if (!r.ok) throw new Error("modules"); return r.json(); }).then(b => setModuleSettings(Object.fromEntries((b.data.modules as {key:string;enabled:boolean}[]).map(m => [m.key,m.enabled])))).catch(() => setModuleSettings(null));
   }, [user]);
 
   useEffect(() => {
@@ -99,8 +107,12 @@ export default function App() {
 
   const canSeeReports = ["OWNER", "ADMIN", "MANAGER"].includes(user.role);
   const canManageBusiness = ["OWNER", "ADMIN"].includes(user.role);
+  const moduleKeyByLabel:Record<string,string>={"Point of sale":"POS","Inventory":"INVENTORY","Warehouse":"WAREHOUSE","Purchasing":"PURCHASING","Operations":"OPERATIONS","Invoices":"INVOICES","Accounting & banking":"ACCOUNTING","Products":"PRODUCTS","Customers":"CUSTOMERS","Sales & reports":"REPORTS","AI insights":"AI_INSIGHTS","Support centre":"SUPPORT"};
   const visibleLinks = links.filter((item) => {
     if (["SUPPORT_AGENT", "SUPPORT_SUPERVISOR"].includes(user.role)) return item.label === "Support centre";
+    if (item.label === "Extensions & integrations") return canManageBusiness;
+    const moduleKey=moduleKeyByLabel[item.label];
+    if(moduleKey&&moduleSettings&&moduleSettings[moduleKey]===false)return false;
     if (!canManageBusiness && ["Products", "Customers", "Purchasing", "Operations", "Invoices", "Accounting & banking"].includes(item.label)) return false;
     if (item.label === "Inventory" || item.label === "Warehouse" || item.label === "Sales & reports" || item.label === "AI insights") return canSeeReports;
     return true;
@@ -125,6 +137,7 @@ export default function App() {
         {page === "Invoices" ? <InvoicesPage /> :
          page === "Support centre" ? <SupportPage user={user} /> :
          page === "Warehouse" ? <WarehousePage /> :
+         page === "Extensions & integrations" ? <ExtensionsPage user={user} /> :
          page === "Accounting & banking" ? <FinancePage /> :
          page === "Operations" ? <OperationsPage /> :
          page === "Purchasing" ? <PurchasingPage /> :
