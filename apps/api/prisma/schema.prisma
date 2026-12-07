@@ -236,3 +236,13 @@ model WorkTask {
   @@index([status, dueDate])
   @@index([assigneeId, status])
 }
+
+
+model BusinessSettings {
+  id           String   @id @default("default")
+  businessName String   @default("My Business") @db.VarChar(160)
+  currency     String   @default("BHD") @db.VarChar(3)
+  vatRate      Decimal  @default(10) @db.Decimal(5, 2)
+  timezone     String   @default("Asia/Bahrain") @db.VarChar(80)
+  updatedAt    DateTime @updatedAt
+}
