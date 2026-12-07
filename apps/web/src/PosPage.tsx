@@ -3,7 +3,8 @@ import { Minus, Plus, Search, ShoppingCart, Trash2 } from "lucide-react";
 
 type Product={id:string;sku:string;name:string;imageUrl?:string|null;price:string;stock:number};
 type Customer={id:string;name:string;email:string|null};
-type Settings={businessName:string;currency:string;vatRate:string};\ntype TenderMethod="CASH"|"CARD"|"BANK_TRANSFER";
+type Settings={businessName:string;currency:string;vatRate:string};
+type TenderMethod="CASH"|"CARD"|"BANK_TRANSFER";
 type CartLine={product:Product;quantity:number};
 type CompletedSale={receiptNumber:string;subtotal:string;vatRate:string;vatAmount:string;total:string;paymentMethod:string;createdAt:string;items:{quantity:number;unitPrice:string;lineTotal:string;product:{name:string;sku:string}}[]};
 
@@ -14,7 +15,8 @@ export default function PosPage(){
   const [customerId,setCustomerId]=useState("");
   const [cart,setCart]=useState<CartLine[]>([]);
   const [query,setQuery]=useState("");
-  const [paymentMethod,setPaymentMethod]=useState("CASH");\n  const [splitTenders,setSplitTenders]=useState<{method:TenderMethod;amount:string}[]>([{method:"CASH",amount:""},{method:"CARD",amount:""}]);
+  const [paymentMethod,setPaymentMethod]=useState("CASH");
+  const [splitTenders,setSplitTenders]=useState<{method:TenderMethod;amount:string}[]>([{method:"CASH",amount:""},{method:"CARD",amount:""}]);
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
