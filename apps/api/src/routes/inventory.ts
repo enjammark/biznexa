@@ -2,6 +2,7 @@ import { Router } from "express";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
+import { sendBusinessAlert } from "../lib/notifications.js";
 import { requireAuth, requireOwner } from "../middleware/auth.js";
 
 export const inventoryRouter = Router();
@@ -18,7 +19,7 @@ inventoryRouter.get("/movements", requireAuth, requireOwner, async (req, res) =>
     const movements = await prisma.stockMovement.findMany({
       where: productId ? { productId } : {},
       include: {
-        product: { select: { id: true, sku: true, name: true } },
+        product: { select: { id: true, sku: true, name: true, reorderAt: true } },
         user: { select: { id: true, name: true, role: true } },
       },
       orderBy: { createdAt: "desc" },
@@ -41,7 +42,7 @@ inventoryRouter.post("/adjustments", requireAuth, requireOwner, async (req, res)
     const movement = await prisma.$transaction(async (tx) => {
       const product = await tx.product.findFirst({
         where: { id: parsed.data.productId, active: true },
-        select: { id: true, stock: true },
+        select: { id: true, sku: true, name: true, stock: true, reorderAt: true },
       });
       if (!product) throw new Error("PRODUCT_NOT_FOUND");
       const afterStock = product.stock + parsed.data.change;
@@ -69,6 +70,9 @@ inventoryRouter.post("/adjustments", requireAuth, requireOwner, async (req, res)
       });
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
+    if (movement.quantity < 0 && movement.afterStock <= movement.product.reorderAt && movement.beforeStock > movement.product.reorderAt) {
+      void sendBusinessAlert({ type: "low_stock", product: { sku: movement.product.sku, productName: movement.product.name, remaining: movement.afterStock, reorderAt: movement.product.reorderAt, occurredAt: movement.createdAt.toISOString() } });
+    }
     res.status(201).json({ data: movement });
   } catch (error) {
     if (error instanceof Error && error.message === "PRODUCT_NOT_FOUND") {
