@@ -288,6 +288,7 @@ model BusinessSettings {
   vatRate      Decimal  @default(10) @db.Decimal(5, 2)
   timezone     String   @default("Asia/Bahrain") @db.VarChar(80)
   businessType String   @default("RETAIL") @db.VarChar(32)
+  plan         String   @default("FREE") @db.VarChar(16)
   supportHours Json     @default("{}")
   updatedAt    DateTime @updatedAt
 }
@@ -676,6 +677,7 @@ model MarketplaceAddon {
   reviewedById      String?
   reviewedBy        User?            @relation("AddonReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
   approvedAt        DateTime?
+  reviewNotes       String?         @db.VarChar(1000)
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt
   installed         InstalledAddon?
