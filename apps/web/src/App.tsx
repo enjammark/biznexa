@@ -45,6 +45,7 @@ const formatMoney = (amount: string, currency: string) =>
   new Intl.NumberFormat("en-BH", { style: "currency", currency, minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(Number(amount));
 
 export default function App() {
+  const {language,setLanguage,t}=useLanguage();
   const [api, setApi] = useState("checking");
   const [page, setPage] = useState("Overview");
   const [user, setUser] = useState<User | null>(null);
