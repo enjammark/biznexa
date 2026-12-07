@@ -11,6 +11,7 @@ type Report = {
 const periodLabels: Record<Period, string> = { TODAY: "Today", "7D": "Last 7 days", MONTH: "This month", ALL: "All time" };
 
 export default function ReportsPage() {
+ const {t}=useLanguage();
   const [data, setData] = useState<Report | null>(null);
   const [period, setPeriod] = useState<Period>("MONTH");
   const [error, setError] = useState("");
