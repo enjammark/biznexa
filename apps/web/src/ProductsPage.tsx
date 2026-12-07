@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
-import { Download, Plus, RefreshCw, Search } from "lucide-react";
+import { Download, Plus, RefreshCw, Search, Upload } from "lucide-react";
+import { parseCsv, csvHeaderMap } from "./csv";
 
 type Product = { id: string; sku: string; barcode?: string | null; type: "PRODUCT"|"SERVICE"; name: string; imageUrl?: string | null; price: string; stock: number; reorderAt: number };
 type Category = { id: string; name: string };
@@ -17,6 +18,8 @@ export default function ProductsPage() {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  const [importing,setImporting]=useState(false);
+  const [importMessage,setImportMessage]=useState("");
   const [form, setForm] = useState({ sku: "", barcode: "", type: "PRODUCT", name: "", price: "", stock: "0", reorderAt: "0", categoryId: "", imageUrl: "" });
 
   async function loadProducts() {
@@ -71,6 +74,13 @@ export default function ProductsPage() {
     }
   }
 
+
+  async function importCsv(event: React.ChangeEvent<HTMLInputElement>) {
+    const file=event.currentTarget.files?.[0];event.currentTarget.value="";if(!file)return;
+    setImporting(true);setImportMessage("");setFormError("");
+    try{const parsed=parseCsv(await file.text());if(parsed.length<2)throw new Error("The CSV must contain a header and at least one product row.");const h=csvHeaderMap(parsed[0]);const idx=(...keys:string[])=>keys.map(k=>h[k]).find(v=>v!==undefined);const sku=idx("sku"),name=idx("product","item","name"),price=idx("price","unitprice");if(sku===undefined||name===undefined||price===undefined)throw new Error("Required CSV columns: SKU, Product/Name and Price.");const rows=parsed.slice(1).map((row,i)=>{const n=Number(row[price]);const stockIdx=idx("stock","openingstock"),reorderIdx=idx("reorderlevel","reorderat"),typeIdx=idx("type","itemtype"),barcodeIdx=idx("barcode");if(!row[sku]?.trim()||!row[name]?.trim()||!Number.isFinite(n)||n<0)throw new Error("Invalid SKU, item name or price on CSV row "+(i+2)+".");return{sku:row[sku].trim(),name:row[name].trim(),price:n,stock:stockIdx===undefined?0:Number(row[stockIdx]||0),reorderAt:reorderIdx===undefined?0:Number(row[reorderIdx]||0),type:typeIdx===undefined?"PRODUCT":(row[typeIdx].trim().toUpperCase()==="SERVICE"?"SERVICE":"PRODUCT"),barcode:barcodeIdx===undefined?undefined:(row[barcodeIdx]?.trim()||undefined)};});if(rows.some(row=>!Number.isInteger(row.stock)||row.stock<0||!Number.isInteger(row.reorderAt)||row.reorderAt<0))throw new Error("Stock and reorder values must be non-negative whole numbers.");const response=await fetch("/api/products/import",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({rows})});const body=await response.json();if(!response.ok)throw new Error(body.error||"Product import failed.");setImportMessage("Imported "+body.data.imported+" products; skipped "+body.data.skipped+" existing SKU/barcode duplicates.");await loadProducts();}catch(e){setFormError(e instanceof Error?e.message:"Could not import products.");}finally{setImporting(false);}
+  }
+
   async function addCategory() {
     setCategoryError("");
     try {
@@ -123,7 +133,8 @@ const visible = products.filter((product) =>
       {formError && <p className="inline-error">{formError}</p>}
       <div className="form-actions"><button type="button" className="secondary" onClick={()=>setShowForm(false)}>Cancel</button><button className="primary" disabled={saving}>{saving?"Saving…":"Save product"}</button></div>
     </form>}
-    <div className="product-toolbar"><div className="search-field"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search products or SKU"/></div><div className="toolbar-actions"><button className="secondary" onClick={exportCsv} disabled={!visible.length}><Download size={14}/> Export CSV</button><button className={lowStockOnly?"secondary filter-active":"secondary"} onClick={()=>setLowStockOnly(!lowStockOnly)}>Low stock ({products.filter(p=>p.type==="PRODUCT"&&p.stock<=p.reorderAt).length})</button><button className="secondary" onClick={()=>void loadProducts()}><RefreshCw size={14}/> Refresh</button></div></div>
+    {importMessage&&<p className="success-message">{importMessage}</p>}
+    <div className="product-toolbar"><div className="search-field"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search products or SKU"/></div><div className="toolbar-actions"><button className="secondary" onClick={exportCsv} disabled={!visible.length}><Download size={14}/> Export CSV</button><label className="secondary" style={{cursor:"pointer"}}><Upload size={14}/>{importing?"Importing…":"Import CSV"}<input type="file" accept=".csv,text/csv" onChange={importCsv} disabled={importing} style={{display:"none"}}/></label><button className={lowStockOnly?"secondary filter-active":"secondary"} onClick={()=>setLowStockOnly(!lowStockOnly)}>Low stock ({products.filter(p=>p.type==="PRODUCT"&&p.stock<=p.reorderAt).length})</button><button className="secondary" onClick={()=>void loadProducts()}><RefreshCw size={14}/> Refresh</button></div></div>
     {error ? <div className="empty-state"><b>Products could not be loaded</b><p>{error}</p><small>Check that your dedicated BizNexa PostgreSQL database is configured and migrations have been applied.</small></div> :
       loading ? <div className="empty-state">Loading products…</div> :
       <div className="product-table-wrap"><table className="product-table"><thead><tr><th>ITEM</th><th>SKU / BARCODE</th><th>UNIT PRICE</th><th>ON HAND</th><th>REORDER AT</th><th>STATUS</th></tr></thead><tbody>
