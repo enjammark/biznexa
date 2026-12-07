@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { ArrowDownCircle, ArrowUpCircle, ClipboardList, RefreshCw } from "lucide-react";
 
-type Product = { id: string; sku: string; name: string; stock: number };
+type Product = { id: string; sku: string; name: string; stock: number; reorderAt: number };
 type Movement = {
   id: string;
   quantity: number;
@@ -80,7 +80,7 @@ export default function InventoryPage() {
     </div>
     <div className="stats">
       <article><div className="stat-head">Active products</div><strong>{products.length}</strong><small>Available in the catalogue</small></article>
-      <article><div className="stat-head">Low-stock items</div><strong>{products.filter(p => p.stock <= 0).length}</strong><small>Currently at zero stock</small></article>
+      <article><div className="stat-head">Low-stock items</div><strong>{products.filter(p => p.stock <= p.reorderAt).length}</strong><small>At or below reorder level</small></article>
       <article><div className="stat-head">Recorded movements</div><strong>{movements.length}</strong><small>Latest 100 stock changes</small></article>
     </div>
     <form className="product-form" onSubmit={submit}>
