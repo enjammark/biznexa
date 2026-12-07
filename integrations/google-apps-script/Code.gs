@@ -18,6 +18,17 @@ function doPost(e) {
       return json_({ ok: false, error: "Unauthorized." }, 401);
     }
 
+    if (payload.type === "support_reply") {
+      var supportRecipient = safe_(payload.recipient, 254);
+      var supportSubject = safe_(payload.subject, 180);
+      var supportBody = safeBody_(payload.body, 5000);
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(supportRecipient) || !supportSubject || !supportBody) {
+        return json_({ ok: false, error: "Invalid support email." }, 400);
+      }
+      MailApp.sendEmail({ to: supportRecipient, subject: supportSubject, body: supportBody, name: "BizNexa Support" });
+      return json_({ ok: true }, 200);
+    }
+
     if (payload.type === "email_otp") {
       var recipient = safe_(payload.recipient, 254);
       var code = safe_(payload.code, 6);
@@ -93,4 +104,61 @@ function json_(value, statusCode) {
     status: statusCode,
     result: value
   })).setMimeType(ContentService.MimeType.JSON);
+}
+
+
+/**
+ * Polls a dedicated support mailbox and forwards unread messages to BizNexa.
+ * Configure BIZNEXA_SUPPORT_GMAIL_QUERY and BIZNEXA_SUPPORT_API_URL.
+ * Add a time-driven trigger (for example, every 5 minutes) after authorization.
+ */
+function forwardSupportEmails() {
+  var properties = PropertiesService.getScriptProperties();
+  var query = properties.getProperty("BIZNEXA_SUPPORT_GMAIL_QUERY");
+  var endpoint = properties.getProperty("BIZNEXA_SUPPORT_API_URL");
+  var token = properties.getProperty("BIZNEXA_WEBHOOK_TOKEN");
+  if (!query || !endpoint || !token) throw new Error("Support email forwarding is not configured.");
+  var threads = GmailApp.search(query, 0, 20);
+  var forwarded = 0;
+  threads.forEach(function (thread) {
+    thread.getMessages().forEach(function (message) {
+      if (!message.isUnread()) return;
+      var parsed = parseSender_(message.getFrom());
+      var payload = {
+        token: token,
+        type: "support_email_received",
+        senderEmail: parsed.email,
+        senderName: parsed.name,
+        subject: safe_(message.getSubject(), 180),
+        body: safeBody_(message.getPlainBody(), 5000),
+        messageId: safe_(message.getId(), 180),
+        receivedAt: message.getDate().toISOString()
+      };
+      var response = UrlFetchApp.fetch(endpoint, {
+        method: "post",
+        contentType: "application/json",
+        payload: JSON.stringify(payload),
+        muteHttpExceptions: true
+      });
+      var result = JSON.parse(response.getContentText() || "{}");
+      if (response.getResponseCode() >= 200 && response.getResponseCode() < 300 && result.result && result.result.ok === true) {
+        message.markRead();
+        forwarded++;
+      }
+    });
+  });
+  return { forwarded: forwarded, scannedThreads: threads.length };
+}
+
+function parseSender_(value) {
+  var text = String(value || "");
+  var match = text.match(/^(.*?)<([^<>]+)>$/);
+  var email = (match ? match[2] : text).trim().toLowerCase();
+  var name = (match ? match[1] : "").replace(/^["']|["']$/g, "").trim();
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("Invalid sender address.");
+  return { email: email, name: name.slice(0, 120) || email };
+}
+
+function safeBody_(value, maxLength) {
+  return String(value == null ? "" : value).replace(/\\r/g, "").slice(0, maxLength);
 }
