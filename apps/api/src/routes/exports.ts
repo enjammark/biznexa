@@ -47,6 +47,6 @@ exportsRouter.get("/suppliers.xls",requireAuth,requireOwner,async(_req,res)=>{
  catch{res.status(503).json({error:"Supplier export is unavailable."});}
 });
 exportsRouter.get("/purchase-orders.xls",requireAuth,requireOwner,async(_req,res)=>{
- try{const data=await prisma.purchaseOrder.findMany({include:{supplier:true,createdBy:true,items:{include:{product:true}}},orderBy:{createdAt:"desc"},take:2000});const rows=data.flatMap(order=>order.items.map(item=>[order.orderNumber,order.createdAt,order.status,order.supplier.name,item.product.sku,item.product.name,item.quantity,item.receivedQuantity,Number(item.unitCost),Number(item.lineTotal),order.createdBy.name,order.notes]));sendExcel(res,"purchase-orders",["Order","Date","Status","Supplier","SKU","Product","Ordered","Received","Unit Cost","Line Total","Created By","Notes"],rows);}
+ try{const data=await prisma.purchaseOrder.findMany({include:{supplier:true,createdBy:true,items:{include:{product:true}}},orderBy:{createdAt:"desc"},take:2000});const rows=data.flatMap(order=>order.items.map(item=>[order.orderNumber,order.createdAt,order.status,order.supplier.name,item.product.sku,item.product.name,item.quantity,item.receivedQuantity,Number(item.unitCost),Number(item.unitCost)*item.quantity,order.createdBy.name,order.notes]));sendExcel(res,"purchase-orders",["Order","Date","Status","Supplier","SKU","Product","Ordered","Received","Unit Cost","Line Total","Created By","Notes"],rows);}
  catch{res.status(503).json({error:"Purchase order export is unavailable."});}
 });
