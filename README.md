@@ -19,7 +19,8 @@ BizNexa is a full-stack business management application being built for the Enab
 - Customer invoices with configurable VAT, due dates, draft/issue/void workflow, partial payments and outstanding balance tracking
 - Owner-configurable business name, currency, VAT rate and timezone
 - CSV imports for products/services, customers, suppliers and opening stock balances; imports never overwrite existing catalogue/customer/supplier records
-- Google Apps Script sale and low-stock email notification integration (deployment and delivery require owner setup)\n- AI-first support centre with ticket history, Qwen analyst/reviewer, human escalation, support-agent roles and configurable weekly working hours
+- Google Apps Script sale and low-stock email notification integration (deployment and delivery require owner setup)
+- AI-first support centre with ticket history, Qwen analyst/reviewer, human escalation, support-agent roles and configurable weekly working hours
 - Owner/admin sales summary with Bahrain-local daily sales, monthly sales, top products, recent transactions and CSV export
 - Owner sales summary with Bahrain-local daily sales, monthly sales, top products and recent transactions
 - Responsive BizNexa dashboard shell with API connectivity status
@@ -27,14 +28,35 @@ BizNexa is a full-stack business management application being built for the Enab
 
 The application includes the business modules listed above. GitHub Actions type-check/build and CodeQL are used to verify changes. Database migrations must still be applied to a dedicated, empty BizNexa PostgreSQL database before first runtime use; live deployment and external integrations require owner setup.
 
-See [CSV import formats and data-safety behaviour](docs/csv-imports.md) before importing business data.\n\n## Planned technology and integrations
+See [CSV import formats and data-safety behaviour](docs/csv-imports.md) before importing business data.
+
+## Planned technology and integrations
 
 - **Database:** dedicated PostgreSQL database with Prisma ORM
 - **AI:** Ollama, called only from the server; Qwen2.5-Coder analyst plus Qwen2.5 reviewer, both configurable
 - **Authentication:** email/password and email OTP; WhatsApp OTP via Meta Cloud API. Google sign-in remains deferred until OAuth credentials are available.
 - **Development:** GitHub Codespaces first; deployment later
 
-## Configure local Ollama AI\n\nBizNexa uses two locally hosted Ollama models. The API sends only aggregated sales and stock metrics to these models; customer names, email addresses and phone numbers are not included in the AI context. The analyst model prepares an answer, then the reviewer model checks it against the same metrics. If the reviewer is unavailable, BizNexa labels the result as not peer-reviewed instead of claiming it passed review.\n\n1. Install Ollama on a machine that the BizNexa API can reach.\n2. Pull the two models: `ollama pull qwen2.5-coder:7b` and `ollama pull qwen2.5:7b`.\n3. Set `OLLAMA_BASE_URL`, `OLLAMA_ANALYST_MODEL`, `OLLAMA_REVIEWER_MODEL` and optionally `OLLAMA_TIMEOUT_MS` in the API environment.\n4. Start Ollama and open **AI insights** as an Owner/Admin. BizNexa checks that both configured models are installed before enabling reviewed insights.\n\n`localhost` means the same host/container as the API. If the API runs in a cloud container and Ollama runs on a different computer, configure a private, authenticated network path; do not expose Ollama's unauthenticated port directly to the public internet. The model download and inference happen on your Ollama machine, not inside GitHub.\n\n## Meta WhatsApp Cloud API for registration OTP\n\nWhatsApp registration sends an approved message template through Meta Graph API. Configure `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_GRAPH_API_VERSION` (currently defaulted to `v27.0`), `WHATSAPP_OTP_TEMPLATE_NAME` and `WHATSAPP_OTP_TEMPLATE_LANGUAGE`. The template must be approved by Meta and contain one body text placeholder for the six-digit code. Grant the app `whatsapp_business_messaging` permission and keep the access token server-side. Phone numbers must be entered in international E.164 format. Codes expire after 10 minutes, allow up to five attempts and have a 60-second resend cooldown.\n\n## AI-first support and human working hours\n\nAuthenticated users can create support tickets and view their own conversation history. The configured Ollama analyst answers first; the reviewer checks the draft when available. Requests involving complaints, payment disputes, account security, sensitive data, or an explicit human request are escalated. If AI is unavailable, the ticket remains open/escalated and the customer receives a support handover message. Owners/admins can create support-agent and supervisor accounts, assign tickets, and configure weekly human support hours, timezone, offline message and SLA target. Human hours are configuration data; external email/WhatsApp inbound support channels and automatic SLA breach notifications still require integration work.\n\n## Optional email alerts using Google Apps Script
+## Configure local Ollama AI
+
+BizNexa uses two locally hosted Ollama models. The API sends only aggregated sales and stock metrics to these models; customer names, email addresses and phone numbers are not included in the AI context. The analyst model prepares an answer, then the reviewer model checks it against the same metrics. If the reviewer is unavailable, BizNexa labels the result as not peer-reviewed instead of claiming it passed review.
+
+1. Install Ollama on a machine that the BizNexa API can reach.
+2. Pull the two models: `ollama pull qwen2.5-coder:7b` and `ollama pull qwen2.5:7b`.
+3. Set `OLLAMA_BASE_URL`, `OLLAMA_ANALYST_MODEL`, `OLLAMA_REVIEWER_MODEL` and optionally `OLLAMA_TIMEOUT_MS` in the API environment.
+4. Start Ollama and open **AI insights** as an Owner/Admin. BizNexa checks that both configured models are installed before enabling reviewed insights.
+
+`localhost` means the same host/container as the API. If the API runs in a cloud container and Ollama runs on a different computer, configure a private, authenticated network path; do not expose Ollama's unauthenticated port directly to the public internet. The model download and inference happen on your Ollama machine, not inside GitHub.
+
+## Meta WhatsApp Cloud API for registration OTP
+
+WhatsApp registration sends an approved message template through Meta Graph API. Configure `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_GRAPH_API_VERSION` (currently defaulted to `v27.0`), `WHATSAPP_OTP_TEMPLATE_NAME` and `WHATSAPP_OTP_TEMPLATE_LANGUAGE`. The template must be approved by Meta and contain one body text placeholder for the six-digit code. Grant the app `whatsapp_business_messaging` permission and keep the access token server-side. Phone numbers must be entered in international E.164 format. Codes expire after 10 minutes, allow up to five attempts and have a 60-second resend cooldown.
+
+## AI-first support and human working hours
+
+Authenticated users can create support tickets and view their own conversation history. The configured Ollama analyst answers first; the reviewer checks the draft when available. Requests involving complaints, payment disputes, account security, sensitive data, or an explicit human request are escalated. If AI is unavailable, the ticket remains open/escalated and the customer receives a support handover message. Owners/admins can create support-agent and supervisor accounts, assign tickets, and configure weekly human support hours, timezone, offline message and SLA target. Human hours are configuration data; external email/WhatsApp inbound support channels and automatic SLA breach notifications still require integration work.
+
+## Optional email alerts using Google Apps Script
 
 BizNexa can send sale-completed and low-stock notifications to business-owner email recipients through a small Google Apps Script Web App. This uses Google's built-in MailApp service; no paid email provider is required.
 
@@ -77,7 +99,17 @@ The initial business setup is one business with one location. Planned roles are 
 8. Start the app with `npm run dev`. Open the forwarded web port (5173); the API uses port 4000.
 
 
-## Email verification and self-registration\n\nNew accounts are created as Staff only after a six-digit email verification code is confirmed. Configure the Apps Script Web App URL and shared token in the BizNexa API environment (`GOOGLE_APPS_SCRIPT_WEBHOOK_URL` and `GOOGLE_APPS_SCRIPT_WEBHOOK_TOKEN`). The Apps Script project must be redeployed after updating `Code.gs`. Codes expire after 10 minutes, are limited to five attempts, and can only be resent after 60 seconds. This flow requires Google Apps Script MailApp authorization.\n\n## Warehouse and financial ledger\n\nThe warehouse migration creates a default Main Location and backfills its stock quantities from existing product totals. Product stock remains the business-wide aggregate, while location stock records where units are held. POS deductions and inventory adjustments post to the selected location; purchase receipts post to Main Location; warehouse transfers atomically move quantities between locations without changing the business-wide aggregate. New locations start at zero stock.\n\nThe finance module provides cash, bank and card-clearing accounts, opening balances, manual receipts/payments, expense posting, account transfers and an auditable ledger. POS tender receipts and invoice payments automatically post to the corresponding active account type/currency (creating a default account if needed). Existing expenses can be allocated to an account once. Account balances are derived from opening balance plus credits less debits. Transfers require matching currencies and available source funds.\n\n## Safety and data boundaries
+## Email verification and self-registration
+
+New accounts are created as Staff only after a six-digit email verification code is confirmed. Configure the Apps Script Web App URL and shared token in the BizNexa API environment (`GOOGLE_APPS_SCRIPT_WEBHOOK_URL` and `GOOGLE_APPS_SCRIPT_WEBHOOK_TOKEN`). The Apps Script project must be redeployed after updating `Code.gs`. Codes expire after 10 minutes, are limited to five attempts, and can only be resent after 60 seconds. This flow requires Google Apps Script MailApp authorization.
+
+## Warehouse and financial ledger
+
+The warehouse migration creates a default Main Location and backfills its stock quantities from existing product totals. Product stock remains the business-wide aggregate, while location stock records where units are held. POS deductions and inventory adjustments post to the selected location; purchase receipts post to Main Location; warehouse transfers atomically move quantities between locations without changing the business-wide aggregate. New locations start at zero stock.
+
+The finance module provides cash, bank and card-clearing accounts, opening balances, manual receipts/payments, expense posting, account transfers and an auditable ledger. POS tender receipts and invoice payments automatically post to the corresponding active account type/currency (creating a default account if needed). Existing expenses can be allocated to an account once. Account balances are derived from opening balance plus credits less debits. Transfers require matching currencies and available source funds.
+
+## Safety and data boundaries
 
 - Never commit `.env` files, passwords, JWT secrets, API keys, OTP secrets, database URLs or other credentials.
 - Login sessions use HTTP-only cookies; passwords and pending OTPs are hashed with bcrypt. Registration requires email or WhatsApp OTP verification.
