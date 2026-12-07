@@ -18,6 +18,10 @@ function doPost(e) {
       return json_({ ok: false, error: "Unauthorized." }, 401);
     }
 
+    if (payload.type === "health_check") {
+      return json_({ ok: true, service: "BizNexa Google Apps Script" }, 200);
+    }
+
     if (payload.type === "support_reply") {
       var supportRecipient = safe_(payload.recipient, 254);
       var supportSubject = safe_(payload.subject, 180);
