@@ -1,27 +1,34 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Plus, RefreshCw, Search } from "lucide-react";
 
-type Product = { id: string; sku: string; name: string; price: string; stock: number; reorderAt: number };
+type Product = { id: string; sku: string; name: string; imageUrl?: string | null; price: string; stock: number; reorderAt: number };
+type Category = { id: string; name: string };
 type ProductResponse = { data: Product[] };
 
 export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [newCategory, setNewCategory] = useState("");
+  const [categoryError, setCategoryError] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [form, setForm] = useState({ sku: "", name: "", price: "", stock: "0", reorderAt: "0" });
+  const [form, setForm] = useState({ sku: "", name: "", price: "", stock: "0", reorderAt: "0", categoryId: "", imageUrl: "" });
 
   async function loadProducts() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch("/api/products");
+      const [response, categoryResponse] = await Promise.all([fetch("/api/products"), fetch("/api/categories")]);
       const body = await response.json();
+      const categoryBody = await categoryResponse.json();
       if (!response.ok) throw new Error(body.error ?? "Could not load products");
+      if (!categoryResponse.ok) throw new Error(categoryBody.error ?? "Could not load categories");
       setProducts((body as ProductResponse).data);
+      setCategories(categoryBody.data);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load products");
     } finally {
@@ -45,11 +52,13 @@ export default function ProductsPage() {
           price: Number(form.price),
           stock: Number(form.stock),
           reorderAt: Number(form.reorderAt),
+          categoryId: form.categoryId || undefined,
+          imageUrl: form.imageUrl || undefined,
         }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Could not save product");
-      setForm({ sku: "", name: "", price: "", stock: "0", reorderAt: "0" });
+      setForm({ sku: "", name: "", price: "", stock: "0", reorderAt: "0", categoryId: "", imageUrl: "" });
       setShowForm(false);
       await loadProducts();
     } catch (err) {
@@ -57,6 +66,18 @@ export default function ProductsPage() {
     } finally {
       setSaving(false);
     }
+  }
+
+  async function addCategory() {
+    setCategoryError("");
+    try {
+      const response = await fetch("/api/categories", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: newCategory }) });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error ?? "Could not add category");
+      setCategories(old => [...old, body.data]);
+      setForm(old => ({ ...old, categoryId: body.data.id }));
+      setNewCategory("");
+    } catch (err) { setCategoryError(err instanceof Error ? err.message : "Could not add category"); }
   }
 
   const visible = products.filter((product) =>
@@ -73,7 +94,11 @@ export default function ProductsPage() {
         <label>Unit price (BHD)<input required type="number" min="0" step="0.001" value={form.price} onChange={e=>setForm({...form,price:e.target.value})} placeholder="0.000"/></label>
         <label>Opening stock<input required type="number" min="0" step="1" value={form.stock} onChange={e=>setForm({...form,stock:e.target.value})}/></label>
         <label>Reorder level<input required type="number" min="0" step="1" value={form.reorderAt} onChange={e=>setForm({...form,reorderAt:e.target.value})}/></label>
+        <label>Category<select value={form.categoryId} onChange={e=>setForm({...form,categoryId:e.target.value})}><option value="">Uncategorised</option>{categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+        <label>Product photo URL<input type="url" value={form.imageUrl} onChange={e=>setForm({...form,imageUrl:e.target.value})} placeholder="https://example.com/product.jpg"/></label>
       </div>
+      <div className="category-quick-add"><input value={newCategory} onChange={e=>setNewCategory(e.target.value)} placeholder="New category name"/><button type="button" className="secondary" disabled={!newCategory.trim()} onClick={()=>void addCategory()}>Add category</button></div>
+      {categoryError && <p className="inline-error">{categoryError}</p>}
       {formError && <p className="inline-error">{formError}</p>}
       <div className="form-actions"><button type="button" className="secondary" onClick={()=>setShowForm(false)}>Cancel</button><button className="primary" disabled={saving}>{saving?"Saving…":"Save product"}</button></div>
     </form>}
@@ -81,7 +106,7 @@ export default function ProductsPage() {
     {error ? <div className="empty-state"><b>Products could not be loaded</b><p>{error}</p><small>Check that your dedicated BizNexa PostgreSQL database is configured and migrations have been applied.</small></div> :
       loading ? <div className="empty-state">Loading products…</div> :
       <div className="product-table-wrap"><table className="product-table"><thead><tr><th>PRODUCT</th><th>SKU</th><th>UNIT PRICE</th><th>ON HAND</th><th>REORDER AT</th><th>STATUS</th></tr></thead><tbody>
-        {visible.map(product=><tr key={product.id}><td><b>{product.name}</b></td><td>{product.sku}</td><td>BD {Number(product.price).toFixed(3)}</td><td>{product.stock}</td><td>{product.reorderAt}</td><td><span className={product.stock<=product.reorderAt?"stock-low":"stock-ok"}>{product.stock<=product.reorderAt?"Low stock":"In stock"}</span></td></tr>)}
+        {visible.map(product=><tr key={product.id}><td><div className="product-name-cell">{product.imageUrl?<img src={product.imageUrl} alt="" loading="lazy"/>:<span className="product-photo-placeholder">▦</span>}<b>{product.name}</b></div></td><td>{product.sku}</td><td>BD {Number(product.price).toFixed(3)}</td><td>{product.stock}</td><td>{product.reorderAt}</td><td><span className={product.stock<=product.reorderAt?"stock-low":"stock-ok"}>{product.stock<=product.reorderAt?"Low stock":"In stock"}</span></td></tr>)}
         {visible.length===0 && <tr><td colSpan={6} className="no-results">{products.length===0?"No products yet. Add your first product to begin.":"No products match your search."}</td></tr>}
       </tbody></table></div>}
   </section>;
