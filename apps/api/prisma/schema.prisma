@@ -70,6 +70,8 @@ model User {
   assignedTasks WorkTask[] @relation("TaskAssignee")
   createdInvoices Invoice[]
   createdWarehouseTransfers WarehouseTransfer[]
+  financialEntries FinancialEntry[]
+  createdFinancialTransfers FinancialTransfer[]
   supportTicketsCreated SupportTicket[] @relation("SupportTicketCreator")
   supportTicketsAssigned SupportTicket[] @relation("SupportTicketAssignee")
   supportMessages SupportMessage[]
@@ -235,6 +237,8 @@ model Expense {
   notes       String?  @db.VarChar(500)
   createdById String
   createdBy   User     @relation("ExpenseCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  accountId   String?
+  account     FinancialAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
   @@index([expenseDate])
   @@index([category, expenseDate])
@@ -490,4 +494,79 @@ model WarehouseTransferItem {
   toAfter        Int
   @@unique([transferId, productId])
   @@index([productId])
+}
+
+
+enum FinancialAccountType {
+  CASH
+  BANK
+  CARD_CLEARING
+}
+
+enum FinancialEntryType {
+  CREDIT
+  DEBIT
+}
+
+enum FinancialEntrySource {
+  SALE
+  EXPENSE
+  INVOICE_PAYMENT
+  TRANSFER
+  MANUAL
+}
+
+model FinancialAccount {
+  id             String               @id @default(cuid())
+  name           String               @db.VarChar(120)
+  type           FinancialAccountType
+  currency       String               @db.VarChar(3)
+  accountReference String?            @db.VarChar(120)
+  openingBalance Decimal              @default(0) @db.Decimal(14, 3)
+  active         Boolean              @default(true)
+  entries        FinancialEntry[]
+  expenses       Expense[]
+  invoicePayments InvoicePayment[]
+  outgoingTransfers FinancialTransfer[] @relation("FinancialTransferFrom")
+  incomingTransfers FinancialTransfer[] @relation("FinancialTransferTo")
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  @@unique([name, type, currency])
+  @@index([active, type])
+}
+
+model FinancialEntry {
+  id          String               @id @default(cuid())
+  accountId   String
+  account     FinancialAccount     @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  type        FinancialEntryType
+  source      FinancialEntrySource @default(MANUAL)
+  sourceId    String?
+  description String               @db.VarChar(200)
+  amount      Decimal              @db.Decimal(14, 3)
+  reference   String?              @db.VarChar(120)
+  entryDate   DateTime             @default(now())
+  createdById String
+  createdBy   User                 @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  transferId  String?
+  transfer    FinancialTransfer?   @relation(fields: [transferId], references: [id], onDelete: Cascade)
+  createdAt   DateTime             @default(now())
+  @@index([accountId, entryDate])
+  @@index([source, sourceId])
+}
+
+model FinancialTransfer {
+  id            String           @id @default(cuid())
+  fromAccountId String
+  fromAccount   FinancialAccount @relation("FinancialTransferFrom", fields: [fromAccountId], references: [id], onDelete: Restrict)
+  toAccountId   String
+  toAccount     FinancialAccount @relation("FinancialTransferTo", fields: [toAccountId], references: [id], onDelete: Restrict)
+  amount        Decimal          @db.Decimal(14, 3)
+  reference     String?          @db.VarChar(120)
+  notes         String?          @db.VarChar(500)
+  createdById   String
+  createdBy     User             @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  entries       FinancialEntry[]
+  createdAt     DateTime         @default(now())
+  @@index([createdAt])
 }
