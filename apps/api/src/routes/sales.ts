@@ -4,6 +4,7 @@ import { PaymentMethod, Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { sendBusinessAlert } from "../lib/notifications.js";
+import { ensurePaymentAccount } from "../lib/finance.js";
 import { requireAuth, requireOwner } from "../middleware/auth.js";
 
 export const salesRouter = Router();
@@ -14,6 +15,7 @@ const saleSchema = z.object({
   })).min(1).max(100),
   paymentMethod: z.nativeEnum(PaymentMethod),
   customerId: z.string().optional(),
+  locationId: z.string().optional(),
   vatRate: z.number().min(0).max(100).optional(),
   payments: z.array(z.object({ method: z.enum(["CASH","CARD","BANK_TRANSFER"]), amount: z.number().positive().max(999999999) })).min(2).max(3).optional(),
 });
@@ -81,6 +83,8 @@ salesRouter.post("/", requireAuth, async (req, res) => {
         where: { id: { in: [...quantities.keys()] }, active: true },
       });
       if (products.length !== quantities.size) throw new Error("PRODUCT_NOT_FOUND");
+      const location = parsed.data.locationId ? await tx.location.findFirst({ where: { id: parsed.data.locationId, active: true }, select: { id: true } }) : await tx.location.findFirst({ where: { isDefault: true, active: true }, select: { id: true } });
+      if (!location) throw new Error("LOCATION_NOT_FOUND");
 
       const lines = products.map((product) => {
         const unitPriceFils = Math.round(Number(product.price) * 1000);
@@ -97,6 +101,11 @@ salesRouter.post("/", requireAuth, async (req, res) => {
       for (const line of lines) {
         const product = products.find((item) => item.id === line.productId)!;
         if (product.type === "SERVICE") continue;
+        const locationStock = await tx.locationStock.updateMany({
+          where: { locationId: location.id, productId: line.productId, quantity: { gte: line.quantity } },
+          data: { quantity: { decrement: line.quantity } },
+        });
+        if (locationStock.count !== 1) throw new Error("INSUFFICIENT_LOCATION_STOCK");
         const updated = await tx.product.updateMany({
           where: { id: line.productId, active: true, stock: { gte: line.quantity } },
           data: { stock: { decrement: line.quantity } },
@@ -106,6 +115,7 @@ salesRouter.post("/", requireAuth, async (req, res) => {
           data: {
             productId: line.productId,
             userId: req.authUser!.id,
+            locationId: location.id,
             quantity: -line.quantity,
             beforeStock: product.stock,
             afterStock: product.stock - line.quantity,
@@ -123,6 +133,7 @@ salesRouter.post("/", requireAuth, async (req, res) => {
           total: new Prisma.Decimal(toBhd(totalFils)),
           paymentMethod: parsed.data.paymentMethod,
           customerId: parsed.data.customerId,
+          locationId: location.id,
           cashierId: req.authUser!.id,
           tenders: { create: tenderLines.map((tender) => ({ method: tender.method, amount: new Prisma.Decimal(tender.amount.toFixed(3)) })) },
           items: { create: lines.map((line) => ({
@@ -134,6 +145,14 @@ salesRouter.post("/", requireAuth, async (req, res) => {
         },
         include: { items: { include: { product: { select: { name: true, sku: true } } } }, customer: true, tenders: true },
       });
+      for (const tender of createdSale.tenders) {
+        const account = await ensurePaymentAccount(tx, tender.method as "CASH" | "CARD" | "BANK_TRANSFER", businessCurrency);
+        await tx.financialEntry.create({data:{
+          accountId:account.id,type:"CREDIT",source:"SALE",sourceId:createdSale.id,
+          description:"POS sale "+receiptNumber,amount:tender.amount,reference:receiptNumber,
+          createdById:req.authUser!.id,entryDate:createdSale.createdAt
+        }});
+      }
       return { ...createdSale, lowStockAlerts: lines.flatMap((line) => {
         const product = products.find((item) => item.id === line.productId)!;
         const remaining = product.stock - line.quantity;
@@ -148,6 +167,8 @@ salesRouter.post("/", requireAuth, async (req, res) => {
     const { lowStockAlerts: _lowStockAlerts, ...publicSale } = sale;
     res.status(201).json({ data: publicSale });
   } catch (error) {
+    if (error instanceof Error && error.message === "LOCATION_NOT_FOUND") { res.status(400).json({ error: "The selected sales location is not active." }); return; }
+    if (error instanceof Error && error.message === "INSUFFICIENT_LOCATION_STOCK") { res.status(409).json({ error: "The selected location does not have enough stock for this sale." }); return; }
     if (error instanceof Error && error.message === "PRODUCT_NOT_FOUND") {
       res.status(400).json({ error: "One or more products are unavailable." });
       return;
