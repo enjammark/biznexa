@@ -48,7 +48,12 @@ export default function App() {
   if (!user) return <LoginPage onLogin={setUser} />;
 
   const canSeeReports = ["OWNER", "ADMIN", "MANAGER"].includes(user.role);
-  const visibleLinks = links.filter((item) => item.label !== "Sales & reports" || canSeeReports);
+  const canManageBusiness = ["OWNER", "ADMIN"].includes(user.role);
+  const visibleLinks = links.filter((item) => {
+    if (!canManageBusiness && ["Inventory", "Products", "Customers"].includes(item.label)) return false;
+    if (item.label === "Sales & reports") return canSeeReports;
+    return true;
+  });
 
   return <div className="layout">
     <aside className="sidebar">
