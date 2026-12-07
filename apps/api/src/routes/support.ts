@@ -196,6 +196,7 @@ supportRouter.post("/tickets",requireAuth,async(req,res)=>{
     const ticket=await prisma.supportTicket.create({data:{ticketNumber:ticketNumber(),subject:parsed.data.subject,priority:parsed.data.priority,customerName:req.authUser!.name,customerEmail:req.authUser!.email,createdById:req.authUser!.id,messages:{create:{senderType:"CUSTOMER",senderUserId:req.authUser!.id,content:parsed.data.message}}},include:{messages:true}});
     if(isSensitive(parsed.data.message)){
       await prisma.supportTicket.update({where:{id:ticket.id},data:{status:"ESCALATED"}});
+      await autoAssignTicket(ticket.id);
       await prisma.supportMessage.create({data:{ticketId:ticket.id,senderType:"SYSTEM",content:"A human specialist has been requested or this topic requires human review. The ticket is queued for the support team."}});
     } else {
       try {
@@ -204,6 +205,7 @@ supportRouter.post("/tickets",requireAuth,async(req,res)=>{
         await prisma.supportTicket.update({where:{id:ticket.id},data:{status:"WAITING_CUSTOMER"}});
       } catch {
         await prisma.supportTicket.update({where:{id:ticket.id},data:{status:"ESCALATED"}});
+        await autoAssignTicket(ticket.id);
         const config=await readConfig().catch(()=>defaultConfig);
         await prisma.supportMessage.create({data:{ticketId:ticket.id,senderType:"SYSTEM",content:withinHumanHours(config)?"The AI assistant could not complete this request. Your ticket has been handed to the human support team.":config.offlineMessage}});
       }
@@ -238,6 +240,7 @@ supportRouter.post("/tickets/:id/messages",requireAuth,async(req,res)=>{
     if(!agent&&!parsed.data.internal){
       if(parsed.data.requestHuman||isSensitive(parsed.data.content)){
         await prisma.supportTicket.update({where:{id:ticket.id},data:{status:"ESCALATED"}});
+        await autoAssignTicket(ticket.id);
         await prisma.supportMessage.create({data:{ticketId:ticket.id,senderType:"SYSTEM",content:"Your request has been escalated to a human specialist. The conversation history is preserved."}});
       } else {
         try {
