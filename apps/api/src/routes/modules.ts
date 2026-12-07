@@ -4,7 +4,7 @@ import { prisma } from "../lib/prisma.js";
 import { requireAuth, requireOwner } from "../middleware/auth.js";
 
 export const modulesRouter=Router();
-const moduleCatalog=[
+const moduleCatalog:{key:string;name:string;core:boolean;types?:string[]}[]=[
  {key:"DASHBOARD",name:"Business dashboard",core:true,always:true},
  {key:"POS",name:"Point of sale",core:true,always:true},
  {key:"PRODUCTS",name:"Products and services",core:true,always:true},
@@ -21,7 +21,7 @@ const moduleCatalog=[
  {key:"AI_INSIGHTS",name:"AI business insights",core:false,types:["RETAIL","WHOLESALE","SERVICES","RESTAURANT"]},
  {key:"INTEGRATIONS",name:"Integrations",core:false,types:["RETAIL","WHOLESALE","SERVICES","RESTAURANT"]},
  {key:"MARKETPLACE",name:"Add-on marketplace",core:false,types:["RETAIL","WHOLESALE","SERVICES","RESTAURANT"]}
-] as const;
+ ];
 async function ensureModules(){
  const settings=await prisma.businessSettings.upsert({where:{id:"default"},create:{id:"default"},update:{}});
  const type=settings.businessType||"RETAIL";
