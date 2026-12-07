@@ -17,7 +17,7 @@ dashboardRouter.get("/summary", requireAuth, async (req, res) => {
       ? { status: "COMPLETED" as const }
       : { status: "COMPLETED" as const, cashierId: req.authUser!.id };
 
-    const [sales, productCount, customerCount, lowStockCount] = await Promise.all([
+    const [sales, productCount, customerCount, stockLevels] = await Promise.all([
       prisma.sale.findMany({
         where: { ...salesWhere, createdAt: { gte: start, lte: now } },
         select: { total: true, createdAt: true },
@@ -25,8 +25,9 @@ dashboardRouter.get("/summary", requireAuth, async (req, res) => {
       }),
       prisma.product.count({ where: { active: true } }),
       prisma.customer.count(),
-      prisma.product.count({ where: { active: true, stock: { lte: prisma.product.fields.reorderAt } } }),
+      prisma.product.findMany({ where: { active: true }, select: { stock: true, reorderAt: true } }),
     ]);
+    const lowStockCount = stockLevels.filter((product) => product.stock <= product.reorderAt).length;
 
     const days = Array.from({ length: 7 }, (_, index) => {
       const date = new Date(start);
