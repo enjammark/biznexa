@@ -49,6 +49,8 @@ export default function ProductsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           sku: form.sku,
+          barcode: form.barcode || undefined,
+          type: form.type,
           name: form.name,
           price: Number(form.price),
           stock: Number(form.stock),
@@ -87,7 +89,7 @@ export default function ProductsPage() {
       const protectedValue = ["=", "+", "-", "@", "\t", "\r"].includes(raw[0] ?? "") ? "'" + raw : raw;
       return "\"" + protectedValue.replace(/"/g, "\"\"") + "\"";
     };
-    const rows = [["SKU", "Product", "Price (BHD)", "Stock", "Reorder level"], ...visible.map(p => [p.sku, p.name, p.price, p.stock, p.reorderAt])];
+    const rows = [["Type", "SKU", "Barcode", "Item", "Price", "Stock", "Reorder level"], ...visible.map(p => [p.type, p.sku, p.barcode ?? "", p.name, p.price, p.stock, p.reorderAt])];
     const csv = "\uFEFF" + rows.map(row => row.map(safe).join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
