@@ -146,7 +146,7 @@ salesRouter.post("/", requireAuth, async (req, res) => {
         include: { items: { include: { product: { select: { name: true, sku: true } } } }, customer: true, tenders: true },
       });
       for (const tender of createdSale.tenders) {
-        const account = await ensurePaymentAccount(tx, tender.method, businessCurrency);
+        const account = await ensurePaymentAccount(tx, tender.method as "CASH" | "CARD" | "BANK_TRANSFER", businessCurrency);
         await tx.financialEntry.create({data:{
           accountId:account.id,type:"CREDIT",source:"SALE",sourceId:createdSale.id,
           description:"POS sale "+receiptNumber,amount:tender.amount,reference:receiptNumber,
