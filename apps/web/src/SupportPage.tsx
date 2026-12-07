@@ -9,8 +9,8 @@ type Agent={id:string;name:string;email:string;role:string;active:boolean;suppor
 const days=["monday","tuesday","wednesday","thursday","friday","saturday","sunday"];
 const defaultConfig:Config={timezone:"Asia/Bahrain",schedule:Object.fromEntries(days.map(d=>[d,{enabled:!["saturday","sunday"].includes(d),start:"09:00",end:"17:00"}])),humanSupportEnabled:true,offlineMessage:"Our human support team is currently offline. Your ticket is saved and the team will follow up during support hours.",slaHours:8};
 const teamRoles=["OWNER","ADMIN","MANAGER","SUPPORT_AGENT","SUPPORT_SUPERVISOR"];
-export default function SupportPage({
- const {t}=useLanguage();user}:{user:{id:string;name:string;email:string;role:string}}){
+export default function SupportPage({user}:{user:{id:string;name:string;email:string;role:string}}){
+ const {t}=useLanguage();
  const [tickets,setTickets]=useState<Ticket[]>([]),[agents,setAgents]=useState<Agent[]>([]),[metrics,setMetrics]=useState<Metrics|null>(null),[config,setConfig]=useState<Config>(defaultConfig),[selected,setSelected]=useState(""),[subject,setSubject]=useState(""),[initialMessage,setInitialMessage]=useState(""),[reply,setReply]=useState(""),[requestHuman,setRequestHuman]=useState(false),[internal,setInternal]=useState(false),[statusFilter,setStatusFilter]=useState("ALL"),[tab,setTab]=useState("tickets"),[agentForm,setAgentForm]=useState({name:"",email:"",password:"",role:"SUPPORT_AGENT"}),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
  const isTeam=teamRoles.includes(user.role),isOwner=["OWNER","ADMIN"].includes(user.role);
  const active=tickets.find(t=>t.id===selected)||null;
