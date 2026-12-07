@@ -15,9 +15,9 @@ export async function sendWhatsAppOtp(phone: string, code: string) {
   if (!token || !phoneNumberId || !/^v\d+\.\d+$/.test(version) || !/^[a-z0-9_]+$/i.test(template)) {
     throw new Error("Meta WhatsApp Cloud API is not configured.");
   }
-  const response = await fetch(\`https://graph.facebook.com/\${version}/\${encodeURIComponent(phoneNumberId)}/messages\`, {
+  const response = await fetch("https://graph.facebook.com/" + version + "/" + encodeURIComponent(phoneNumberId) + "/messages", {
     method: "POST",
-    headers: { Authorization: \`Bearer \${token}\`, "Content-Type": "application/json" },
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
     signal: AbortSignal.timeout(10000),
     body: JSON.stringify({
       messaging_product: "whatsapp",
