@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { Plus, RefreshCw, Search } from "lucide-react";
+import { Download, Plus, RefreshCw, Search } from "lucide-react";
 
 type Product = { id: string; sku: string; name: string; imageUrl?: string | null; price: string; stock: number; reorderAt: number };
 type Category = { id: string; name: string };
@@ -81,7 +81,23 @@ export default function ProductsPage() {
     } catch (err) { setCategoryError(err instanceof Error ? err.message : "Could not add category"); }
   }
 
-  const visible = products.filter((product) =>
+  function exportCsv() {
+    const safe = (value: unknown) => {
+      const raw = String(value ?? "");
+      const protectedValue = ["=", "+", "-", "@", "\t", "\r"].includes(raw[0] ?? "") ? "'" + raw : raw;
+      return "\"" + protectedValue.replace(/"/g, "\"\"") + "\"";
+    };
+    const rows = [["SKU", "Product", "Price (BHD)", "Stock", "Reorder level"], ...visible.map(p => [p.sku, p.name, p.price, p.stock, p.reorderAt])];
+    const csv = "\uFEFF" + rows.map(row => row.map(safe).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "biznexa-products.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+const visible = products.filter((product) =>
     (product.name + " " + product.sku).toLowerCase().includes(query.toLowerCase()) && (!lowStockOnly || product.stock <= product.reorderAt),
   );
 
@@ -103,7 +119,7 @@ export default function ProductsPage() {
       {formError && <p className="inline-error">{formError}</p>}
       <div className="form-actions"><button type="button" className="secondary" onClick={()=>setShowForm(false)}>Cancel</button><button className="primary" disabled={saving}>{saving?"Saving…":"Save product"}</button></div>
     </form>}
-    <div className="product-toolbar"><div className="search-field"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search products or SKU"/></div><div className="toolbar-actions"><button className={lowStockOnly?"secondary filter-active":"secondary"} onClick={()=>setLowStockOnly(!lowStockOnly)}>Low stock ({products.filter(p=>p.stock<=p.reorderAt).length})</button><button className="secondary" onClick={()=>void loadProducts()}><RefreshCw size={14}/> Refresh</button></div></div>
+    <div className="product-toolbar"><div className="search-field"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search products or SKU"/></div><div className="toolbar-actions"><button className="secondary" onClick={exportCsv} disabled={!visible.length}><Download size={14}/> Export CSV</button><button className={lowStockOnly?"secondary filter-active":"secondary"} onClick={()=>setLowStockOnly(!lowStockOnly)}>Low stock ({products.filter(p=>p.stock<=p.reorderAt).length})</button><button className="secondary" onClick={()=>void loadProducts()}><RefreshCw size={14}/> Refresh</button></div></div>
     {error ? <div className="empty-state"><b>Products could not be loaded</b><p>{error}</p><small>Check that your dedicated BizNexa PostgreSQL database is configured and migrations have been applied.</small></div> :
       loading ? <div className="empty-state">Loading products…</div> :
       <div className="product-table-wrap"><table className="product-table"><thead><tr><th>PRODUCT</th><th>SKU</th><th>UNIT PRICE</th><th>ON HAND</th><th>REORDER AT</th><th>STATUS</th></tr></thead><tbody>
