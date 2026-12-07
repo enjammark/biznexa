@@ -148,7 +148,7 @@ async function handleExternalInbound(ticketId:string,content:string) {
   }
 }
 async function canAccess(ticketId:string,userId:string,role:string) {
-  const ticket=await prisma.supportTicket.findUnique({where:{id:ticketId},select:{id:true,createdById:true}});
+  const ticket=await prisma.supportTicket.findUnique({where:{id:ticketId},select:{id:true,createdById:true,channel:true,customerPhone:true,customerEmail:true,subject:true,ticketNumber:true}});
   return ticket && (isTeam(role)||ticket.createdById===userId) ? ticket : null;
 }
 
@@ -223,6 +223,17 @@ supportRouter.post("/tickets/:id/messages",requireAuth,async(req,res)=>{
     if(parsed.data.internal&&!agent){res.status(403).json({error:"Only support staff can add internal notes."});return;}
     const senderType=agent?(parsed.data.internal?"AGENT":"AGENT"):"CUSTOMER";
     const message=await prisma.supportMessage.create({data:{ticketId:ticket.id,senderType,senderUserId:req.authUser!.id,content:parsed.data.content,isInternal:parsed.data.internal}});
+    let deliveryWarning:string|undefined;
+    if(agent&&!parsed.data.internal&&(ticket.channel==="WHATSAPP"||ticket.channel==="EMAIL")){
+      try{
+        if(ticket.channel==="WHATSAPP"&&ticket.customerPhone)await sendWhatsAppText(ticket.customerPhone,parsed.data.content);
+        else if(ticket.channel==="EMAIL"&&ticket.customerEmail)await sendSupportEmail(ticket.customerEmail,"Re: "+ticket.subject+" ["+ticket.ticketNumber+"]",parsed.data.content);
+        await prisma.supportMessage.update({where:{id:message.id},data:{deliveryStatus:"SENT"}});
+      }catch{
+        deliveryWarning="The reply was saved, but external delivery failed. Check the channel configuration and customer service window.";
+        await prisma.supportMessage.update({where:{id:message.id},data:{deliveryStatus:"FAILED"}});
+      }
+    }
     await prisma.supportTicket.update({where:{id:ticket.id},data:{lastMessageAt:new Date(),status:agent?"IN_PROGRESS":"OPEN",resolvedAt:null}});
     if(!agent&&!parsed.data.internal){
       if(parsed.data.requestHuman||isSensitive(parsed.data.content)){
@@ -241,7 +252,7 @@ supportRouter.post("/tickets/:id/messages",requireAuth,async(req,res)=>{
         }
       }
     }
-    res.status(201).json({data:message});
+    res.status(201).json({data:{...message,deliveryStatus:deliveryWarning?"FAILED":message.deliveryStatus},warning:deliveryWarning});
   } catch {res.status(503).json({error:"Support message could not be sent."});}
 });
 
@@ -322,13 +333,13 @@ supportRouter.post("/public/tickets",async(req,res)=>{
  }catch{res.status(503).json({error:"Your support request could not be saved. Please try again."});}
 });
 supportRouter.get("/public/tickets/:id",async(req,res)=>{
- const token=(req.header("authorization")||"").replace(/^Bearer\\s+/i,"");
+ const token=(req.header("authorization")||"").replace(/^Bearer\s+/i,"");
  if(!verifyPublicTicketToken(token,String(req.params.id))){res.status(401).json({error:"Support session expired. Start a new support request."});return;}
  try{const data=await prisma.supportTicket.findUnique({where:{id:String(req.params.id),channel:"WEB"},include:{messages:{where:{isInternal:false},orderBy:{createdAt:"asc"}}}});if(!data){res.status(404).json({error:"Support ticket not found."});return;}res.json({data:{ticketNumber:data.ticketNumber,status:data.status,messages:data.messages}});}
  catch{res.status(503).json({error:"Support conversation is unavailable."});}
 });
 supportRouter.post("/public/tickets/:id/messages",async(req,res)=>{
- const id=String(req.params.id),token=(req.header("authorization")||"").replace(/^Bearer\\s+/i,"");
+ const id=String(req.params.id),token=(req.header("authorization")||"").replace(/^Bearer\s+/i,"");
  if(!verifyPublicTicketToken(token,id)){res.status(401).json({error:"Support session expired. Start a new support request."});return;}
  const p=z.object({content:z.string().trim().min(1).max(5000)}).safeParse(req.body);if(!p.success){res.status(400).json({error:"Enter a valid message."});return;}
  try{
