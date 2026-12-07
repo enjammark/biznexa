@@ -24,11 +24,12 @@ aiRouter.post("/insights", requireAuth, requireOwner, async (req,res) => {
   if(!parsed.success){res.status(400).json({error:"Enter a business question between 3 and 1,200 characters."});return;}
   try {
     const now=new Date();
-    const [sales,lowStock,topProducts]=await Promise.all([
+    const [sales,allProducts,topProducts]=await Promise.all([
       prisma.sale.aggregate({where:{status:"COMPLETED",createdAt:{gte:new Date(now.getTime()-30*24*60*60*1000)}},_sum:{total:true},_count:{_all:true}}),
-      prisma.product.findMany({where:{active:true,stock:{lte:prisma.product.fields.reorderAt}},select:{name:true,sku:true,stock:true,reorderAt:true},take:30}),
+      prisma.product.findMany({where:{active:true},select:{name:true,sku:true,stock:true,reorderAt:true},take:500}),
       prisma.saleItem.groupBy({by:["productId"],where:{sale:{status:"COMPLETED",createdAt:{gte:new Date(now.getTime()-30*24*60*60*1000)}}},_sum:{quantity:true},orderBy:{_sum:{quantity:"desc"}},take:5}),
     ]);
+    const lowStock=allProducts.filter(p=>p.stock<=p.reorderAt).slice(0,30);
     const topIds=topProducts.map(p=>p.productId);
     const productNames=await prisma.product.findMany({where:{id:{in:topIds}},select:{id:true,name:true,sku:true}});
     const names=new Map(productNames.map(p=>[p.id,p]));
