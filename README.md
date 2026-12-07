@@ -131,6 +131,18 @@ CSV exports remain available. Excel downloads are provided as Excel 2003 Spreads
 
 Login and registration OTP requests use persistent database-backed rate limits by IP and email/identity. Login attempts are capped at 10 per identity and 30 per IP per 15-minute window; OTP requests are capped at 3 per email and 10 per IP per window; OTP verification is capped at 10 per email and 20 per IP per window. OTP resend cooldown and five incorrect-code limit remain in force. Set `TRUST_PROXY_HOPS` to the trusted reverse-proxy hop count in production so IP-based limits use the actual client IP.
 
+## Business modules, integrations and marketplace
+
+Owners can choose a business type (Retail, Wholesale, Services or Restaurant), review recommended modules, enable the recommendations and customize every non-core module. Disabled modules are hidden from the main workspace navigation; core POS, products, customers and dashboard modules cannot be disabled.
+
+The integrations workspace keeps provider configuration separate from credentials. Secret values are never accepted in integration metadata or stored in the database; configure the required environment variables in the deployment secret store. Connection tests are implemented for Meta WhatsApp Cloud API, Ollama, Google Apps Script and Google OAuth credential presence. Payment, bank-feed, e-commerce, delivery and generic webhook providers are catalogued and ready for provider-specific adapters; their credentials being present does not mean a live transaction integration is complete.
+
+The add-on marketplace displays approved free and paid manifests, requested permissions, compatibility, ratings and install state. Add-on submissions require an RSA-SHA256 publisher signature over the exact UTF-8 JSON string:
+`JSON.stringify({slug, version, checksum: checksum.toLowerCase(), packageUrl, permissions, compatibility})`
+using the manifest field order shown above. The checksum is the publisher's SHA-256 package checksum. A different Owner/Admin must approve an add-on after signature verification. Add-on packages are not downloaded or executed by the BizNexa core; installation currently records an approved manifest and enabled state only. Paid add-ons require a Premium plan, but paid checkout/subscription billing is not yet connected; set `BIZNEXA_PLAN=PREMIUM` only through the deployment's trusted environment after a verified entitlement.
+
+Set `MARKETPLACE_SIGNING_PUBLIC_KEY` to the publisher-verification public key. Keep the corresponding private signing key outside the application and never commit it.
+
 ## Safety and data boundaries
 
 - Never commit `.env` files, passwords, JWT secrets, API keys, OTP secrets, database URLs or other credentials.
