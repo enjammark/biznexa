@@ -24,7 +24,8 @@ purchasingRouter.get("/orders", requireAuth, requireOwner, async (_req,res) => {
 });
 purchasingRouter.post("/orders", requireAuth, requireOwner, async (req,res) => {
  const parsed=orderSchema.safeParse(req.body);if(!parsed.success){res.status(400).json({error:"Provide a supplier and at least one valid product line.",details:parsed.error.flatten()});return;}
- const ids=parsed.data.items.map(i=>i.productId);if(new Set(ids).size!==ids.length){res.status(400).json({error:"Each product can appear only once in a purchase order."});return;}\n const purchasable=await prisma.product.findMany({where:{id:{in:ids},active:true,type:"PRODUCT"},select:{id:true}});if(purchasable.length!==ids.length){res.status(400).json({error:"Purchase orders can only contain active physical products."});return;}
+ const ids=parsed.data.items.map(i=>i.productId);if(new Set(ids).size!==ids.length){res.status(400).json({error:"Each product can appear only once in a purchase order."});return;}
+ const purchasable=await prisma.product.findMany({where:{id:{in:ids},active:true,type:"PRODUCT"},select:{id:true}});if(purchasable.length!==ids.length){res.status(400).json({error:"Purchase orders can only contain active physical products."});return;}
  try {const data=await prisma.purchaseOrder.create({data:{orderNumber:"PO-"+new Date().toISOString().slice(0,10).replace(/-/g,"")+"-"+randomUUID().slice(0,6).toUpperCase(),supplierId:parsed.data.supplierId,createdById:req.authUser!.id,notes:parsed.data.notes,items:{create:parsed.data.items.map(i=>({productId:i.productId,quantity:i.quantity,unitCost:new Prisma.Decimal(i.unitCost.toFixed(3))}))}},include:{supplier:true,items:{include:{product:true}}}});res.status(201).json({data});}
  catch {res.status(400).json({error:"Purchase order could not be created. Check the supplier and product selections."});}
 });
