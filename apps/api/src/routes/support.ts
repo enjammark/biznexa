@@ -366,7 +366,16 @@ supportRouter.get("/webhooks/whatsapp",(req,res)=>{
  res.sendStatus(403);
 });
 type MetaMessage={id:string;from:string;type:string;text?:{body?:string};interactive?:{button_reply?:{title?:string};list_reply?:{title?:string}}};
-type MetaWebhook={entry?:Array<{changes?:Array<{value?:{messages?:MetaMessage[];contacts?:Array<{wa_id?:string;profile?:{name?:string}}>}}}>};
+type MetaWebhook = {
+  entry?: Array<{
+    changes?: Array<{
+      value?: {
+        messages?: MetaMessage[];
+        contacts?: Array<{ wa_id?: string; profile?: { name?: string } }>;
+      };
+    }>;
+  }>;
+};
 async function processWhatsAppEvents(payload:MetaWebhook) {
  for(const entry of payload.entry||[])for(const change of entry.changes||[])for(const message of change.value?.messages||[]){
   const text=message.type==="text"?message.text?.body:message.interactive?.button_reply?.title||message.interactive?.list_reply?.title;
