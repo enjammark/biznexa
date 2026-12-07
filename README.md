@@ -16,6 +16,7 @@ BizNexa is a full-stack business management application being built for the Enab
 - Customer directory with owner-managed creation and duplicate-aware CSV imports
 - Supplier directory, multi-line purchase orders, stock receiving and inventory audit movements
 - Expense register, staff/cashier account management, attendance clock-in/out and task assignment
+- Customer invoices with configurable VAT, due dates, draft/issue/void workflow, partial payments and outstanding balance tracking
 - Owner-configurable business name, currency, VAT rate and timezone
 - CSV imports for products/services, customers, suppliers and opening stock balances; imports never overwrite existing catalogue/customer/supplier records
 - Google Apps Script sale and low-stock email notification integration (deployment and delivery require owner setup)
