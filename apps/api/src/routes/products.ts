@@ -7,6 +7,8 @@ export const productsRouter = Router();
 
 const createProductSchema = z.object({
   sku: z.string().trim().min(1).max(64),
+  barcode: z.string().trim().max(120).optional(),
+  type: z.enum(["PRODUCT","SERVICE"]).default("PRODUCT"),
   name: z.string().trim().min(1).max(160),
   description: z.string().trim().max(1000).optional(),
   imageUrl: z.string().url().max(2048).optional(),
@@ -21,7 +23,7 @@ productsRouter.get("/", requireAuth, async (_req, res) => {
   try {
     const products = await prisma.product.findMany({
       where: { active: true },
-      select: { id: true, sku: true, name: true, description: true, imageUrl: true, price: true, stock: true, reorderAt: true, active: true, categoryId: true, category: { select: { id: true, name: true } }, createdAt: true, updatedAt: true },
+      select: { id: true, sku: true, barcode: true, type: true, name: true, description: true, imageUrl: true, price: true, cost: true, stock: true, reorderAt: true, active: true, categoryId: true, category: { select: { id: true, name: true } }, createdAt: true, updatedAt: true },
       orderBy: { name: "asc" },
       take: 250,
     });
@@ -42,6 +44,9 @@ productsRouter.post("/", requireAuth, requireOwner, async (req, res) => {
     const product = await prisma.product.create({
       data: {
         ...parsed.data,
+        barcode: parsed.data.barcode || null,
+        stock: parsed.data.type === "SERVICE" ? 0 : parsed.data.stock,
+        reorderAt: parsed.data.type === "SERVICE" ? 0 : parsed.data.reorderAt,
         price: parsed.data.price,
         cost: parsed.data.cost ?? 0,
       },

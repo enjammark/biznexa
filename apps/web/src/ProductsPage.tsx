@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Download, Plus, RefreshCw, Search } from "lucide-react";
 
-type Product = { id: string; sku: string; name: string; imageUrl?: string | null; price: string; stock: number; reorderAt: number };
+type Product = { id: string; sku: string; barcode?: string | null; type: "PRODUCT"|"SERVICE"; name: string; imageUrl?: string | null; price: string; stock: number; reorderAt: number };
 type Category = { id: string; name: string };
 type ProductResponse = { data: Product[] };
 
@@ -17,7 +17,7 @@ export default function ProductsPage() {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  const [form, setForm] = useState({ sku: "", name: "", price: "", stock: "0", reorderAt: "0", categoryId: "", imageUrl: "" });
+  const [form, setForm] = useState({ sku: "", barcode: "", type: "PRODUCT", name: "", price: "", stock: "0", reorderAt: "0", categoryId: "", imageUrl: "" });
 
   async function loadProducts() {
     setLoading(true);
@@ -49,6 +49,8 @@ export default function ProductsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           sku: form.sku,
+          barcode: form.barcode || undefined,
+          type: form.type,
           name: form.name,
           price: Number(form.price),
           stock: Number(form.stock),
@@ -59,7 +61,7 @@ export default function ProductsPage() {
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Could not save product");
-      setForm({ sku: "", name: "", price: "", stock: "0", reorderAt: "0", categoryId: "", imageUrl: "" });
+      setForm({ sku: "", barcode: "", type: "PRODUCT", name: "", price: "", stock: "0", reorderAt: "0", categoryId: "", imageUrl: "" });
       setShowForm(false);
       await loadProducts();
     } catch (err) {
@@ -87,7 +89,7 @@ export default function ProductsPage() {
       const protectedValue = ["=", "+", "-", "@", "\t", "\r"].includes(raw[0] ?? "") ? "'" + raw : raw;
       return "\"" + protectedValue.replace(/"/g, "\"\"") + "\"";
     };
-    const rows = [["SKU", "Product", "Price (BHD)", "Stock", "Reorder level"], ...visible.map(p => [p.sku, p.name, p.price, p.stock, p.reorderAt])];
+    const rows = [["Type", "SKU", "Barcode", "Item", "Price", "Stock", "Reorder level"], ...visible.map(p => [p.type, p.sku, p.barcode ?? "", p.name, p.price, p.stock, p.reorderAt])];
     const csv = "\uFEFF" + rows.map(row => row.map(safe).join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
@@ -98,7 +100,7 @@ export default function ProductsPage() {
   }
 
 const visible = products.filter((product) =>
-    (product.name + " " + product.sku).toLowerCase().includes(query.toLowerCase()) && (!lowStockOnly || product.stock <= product.reorderAt),
+    (product.name + " " + product.sku + " " + (product.barcode ?? "")).toLowerCase().includes(query.toLowerCase()) && (!lowStockOnly || (product.type === "PRODUCT" && product.stock <= product.reorderAt)),
   );
 
   return <section className="module-page">
@@ -106,11 +108,13 @@ const visible = products.filter((product) =>
     {showForm && <form className="product-form" onSubmit={submit}>
       <div className="form-title"><b>Add a product</b><span>Required fields are marked in the form.</span></div>
       <div className="form-grid">
+        <label>Item type<select value={form.type} onChange={e=>setForm({...form,type:e.target.value,stock:e.target.value==="SERVICE"?"0":form.stock,reorderAt:e.target.value==="SERVICE"?"0":form.reorderAt})}><option value="PRODUCT">Physical product</option><option value="SERVICE">Service (no stock)</option></select></label>
         <label>Product name<input required maxLength={160} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="e.g. Wireless keyboard"/></label>
         <label>SKU<input required maxLength={64} value={form.sku} onChange={e=>setForm({...form,sku:e.target.value})} placeholder="e.g. KB-1001"/></label>
+        <label>Barcode<input maxLength={120} value={form.barcode} onChange={e=>setForm({...form,barcode:e.target.value})} placeholder="Scan or enter barcode"/></label>
         <label>Unit price (BHD)<input required type="number" min="0" step="0.001" value={form.price} onChange={e=>setForm({...form,price:e.target.value})} placeholder="0.000"/></label>
-        <label>Opening stock<input required type="number" min="0" step="1" value={form.stock} onChange={e=>setForm({...form,stock:e.target.value})}/></label>
-        <label>Reorder level<input required type="number" min="0" step="1" value={form.reorderAt} onChange={e=>setForm({...form,reorderAt:e.target.value})}/></label>
+        <label>Opening stock<input required disabled={form.type==="SERVICE"} type="number" min="0" step="1" value={form.stock} onChange={e=>setForm({...form,stock:e.target.value})}/></label>
+        <label>Reorder level<input required disabled={form.type==="SERVICE"} type="number" min="0" step="1" value={form.reorderAt} onChange={e=>setForm({...form,reorderAt:e.target.value})}/></label>
         <label>Category<select value={form.categoryId} onChange={e=>setForm({...form,categoryId:e.target.value})}><option value="">Uncategorised</option>{categories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
         <label>Product photo URL<input type="url" value={form.imageUrl} onChange={e=>setForm({...form,imageUrl:e.target.value})} placeholder="https://example.com/product.jpg"/></label>
       </div>
@@ -119,11 +123,11 @@ const visible = products.filter((product) =>
       {formError && <p className="inline-error">{formError}</p>}
       <div className="form-actions"><button type="button" className="secondary" onClick={()=>setShowForm(false)}>Cancel</button><button className="primary" disabled={saving}>{saving?"Saving…":"Save product"}</button></div>
     </form>}
-    <div className="product-toolbar"><div className="search-field"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search products or SKU"/></div><div className="toolbar-actions"><button className="secondary" onClick={exportCsv} disabled={!visible.length}><Download size={14}/> Export CSV</button><button className={lowStockOnly?"secondary filter-active":"secondary"} onClick={()=>setLowStockOnly(!lowStockOnly)}>Low stock ({products.filter(p=>p.stock<=p.reorderAt).length})</button><button className="secondary" onClick={()=>void loadProducts()}><RefreshCw size={14}/> Refresh</button></div></div>
+    <div className="product-toolbar"><div className="search-field"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search products or SKU"/></div><div className="toolbar-actions"><button className="secondary" onClick={exportCsv} disabled={!visible.length}><Download size={14}/> Export CSV</button><button className={lowStockOnly?"secondary filter-active":"secondary"} onClick={()=>setLowStockOnly(!lowStockOnly)}>Low stock ({products.filter(p=>p.type==="PRODUCT"&&p.stock<=p.reorderAt).length})</button><button className="secondary" onClick={()=>void loadProducts()}><RefreshCw size={14}/> Refresh</button></div></div>
     {error ? <div className="empty-state"><b>Products could not be loaded</b><p>{error}</p><small>Check that your dedicated BizNexa PostgreSQL database is configured and migrations have been applied.</small></div> :
       loading ? <div className="empty-state">Loading products…</div> :
-      <div className="product-table-wrap"><table className="product-table"><thead><tr><th>PRODUCT</th><th>SKU</th><th>UNIT PRICE</th><th>ON HAND</th><th>REORDER AT</th><th>STATUS</th></tr></thead><tbody>
-        {visible.map(product=><tr key={product.id}><td><div className="product-name-cell">{product.imageUrl?<img src={product.imageUrl} alt="" loading="lazy"/>:<span className="product-photo-placeholder">▦</span>}<b>{product.name}</b></div></td><td>{product.sku}</td><td>BD {Number(product.price).toFixed(3)}</td><td>{product.stock}</td><td>{product.reorderAt}</td><td><span className={product.stock<=product.reorderAt?"stock-low":"stock-ok"}>{product.stock<=product.reorderAt?"Low stock":"In stock"}</span></td></tr>)}
+      <div className="product-table-wrap"><table className="product-table"><thead><tr><th>ITEM</th><th>SKU / BARCODE</th><th>UNIT PRICE</th><th>ON HAND</th><th>REORDER AT</th><th>STATUS</th></tr></thead><tbody>
+        {visible.map(product=><tr key={product.id}><td><div className="product-name-cell">{product.imageUrl?<img src={product.imageUrl} alt="" loading="lazy"/>:<span className="product-photo-placeholder">▦</span>}<b>{product.name}</b><small>{product.type==="SERVICE"?"Service":"Physical product"}</small></div></td><td>{product.sku}<br/><small>{product.barcode||"—"}</small></td><td>BD {Number(product.price).toFixed(3)}</td><td>{product.stock}</td><td>{product.reorderAt}</td><td><span className={product.type==="SERVICE"?"stock-ok":product.stock<=product.reorderAt?"stock-low":"stock-ok"}>{product.type==="SERVICE"?"Service":product.stock<=product.reorderAt?"Low stock":"In stock"}</span></td></tr>)}
         {visible.length===0 && <tr><td colSpan={6} className="no-results">{products.length===0?"No products yet. Add your first product to begin.":lowStockOnly?"No low-stock products found.":"No products match your search."}</td></tr>}
       </tbody></table></div>}
   </section>;
