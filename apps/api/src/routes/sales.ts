@@ -158,7 +158,7 @@ salesRouter.get("/reports/export.csv", requireAuth, requireOwner, async (req, re
     });
     const cell = (value: unknown) => {
       const raw = String(value ?? "");
-      const safe = /^[=+@\\-\\t\\r]/.test(raw) ? "'" + raw : raw;
+      const safe = /^[=+\-@\t\r]/.test(raw) ? "'" + raw : raw;
       return '"' + safe.replace(/"/g, '""') + '"';
     };
     const lines = [["Receipt","Date","Cashier","Customer","Product SKU","Product","Quantity","Unit Price (BHD)","Line Total (BHD)","Subtotal (BHD)","VAT Rate (%)","VAT Amount (BHD)","Total (BHD)","Payment Method"].map(cell).join(",")];
@@ -169,7 +169,7 @@ salesRouter.get("/reports/export.csv", requireAuth, requireOwner, async (req, re
     ].map(cell).join(","));
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
     res.setHeader("Content-Disposition", 'attachment; filename="biznexa-sales-report.csv"');
-    res.status(200).send("\\uFEFF" + lines.join("\\r\\n"));
+    res.status(200).send("\uFEFF" + lines.join("\r\n"));
   } catch {
     res.status(503).json({ error: "Unable to export sales report." });
   }
