@@ -13,6 +13,7 @@ export default function ProductsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
+  const [lowStockOnly, setLowStockOnly] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
@@ -81,7 +82,7 @@ export default function ProductsPage() {
   }
 
   const visible = products.filter((product) =>
-    (product.name + " " + product.sku).toLowerCase().includes(query.toLowerCase()),
+    (product.name + " " + product.sku).toLowerCase().includes(query.toLowerCase()) && (!lowStockOnly || product.stock <= product.reorderAt),
   );
 
   return <section className="module-page">
@@ -102,12 +103,12 @@ export default function ProductsPage() {
       {formError && <p className="inline-error">{formError}</p>}
       <div className="form-actions"><button type="button" className="secondary" onClick={()=>setShowForm(false)}>Cancel</button><button className="primary" disabled={saving}>{saving?"Saving…":"Save product"}</button></div>
     </form>}
-    <div className="product-toolbar"><div className="search-field"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search products or SKU"/></div><button className="secondary" onClick={()=>void loadProducts()}><RefreshCw size={14}/> Refresh</button></div>
+    <div className="product-toolbar"><div className="search-field"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search products or SKU"/></div><div className="toolbar-actions"><button className={lowStockOnly?"secondary filter-active":"secondary"} onClick={()=>setLowStockOnly(!lowStockOnly)}>Low stock ({products.filter(p=>p.stock<=p.reorderAt).length})</button><button className="secondary" onClick={()=>void loadProducts()}><RefreshCw size={14}/> Refresh</button></div></div>
     {error ? <div className="empty-state"><b>Products could not be loaded</b><p>{error}</p><small>Check that your dedicated BizNexa PostgreSQL database is configured and migrations have been applied.</small></div> :
       loading ? <div className="empty-state">Loading products…</div> :
       <div className="product-table-wrap"><table className="product-table"><thead><tr><th>PRODUCT</th><th>SKU</th><th>UNIT PRICE</th><th>ON HAND</th><th>REORDER AT</th><th>STATUS</th></tr></thead><tbody>
         {visible.map(product=><tr key={product.id}><td><div className="product-name-cell">{product.imageUrl?<img src={product.imageUrl} alt="" loading="lazy"/>:<span className="product-photo-placeholder">▦</span>}<b>{product.name}</b></div></td><td>{product.sku}</td><td>BD {Number(product.price).toFixed(3)}</td><td>{product.stock}</td><td>{product.reorderAt}</td><td><span className={product.stock<=product.reorderAt?"stock-low":"stock-ok"}>{product.stock<=product.reorderAt?"Low stock":"In stock"}</span></td></tr>)}
-        {visible.length===0 && <tr><td colSpan={6} className="no-results">{products.length===0?"No products yet. Add your first product to begin.":"No products match your search."}</td></tr>}
+        {visible.length===0 && <tr><td colSpan={6} className="no-results">{products.length===0?"No products yet. Add your first product to begin.":lowStockOnly?"No low-stock products found.":"No products match your search."}</td></tr>}
       </tbody></table></div>}
   </section>;
 }
