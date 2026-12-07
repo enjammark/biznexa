@@ -59,6 +59,7 @@ inventoryRouter.get("/movements", requireAuth, requireOwner, async (req, res) =>
       include: {
         product: { select: { id: true, sku: true, name: true, reorderAt: true } },
         user: { select: { id: true, name: true, role: true } },
+        location: { select: { id: true, name: true, code: true } },
       },
       orderBy: { createdAt: "desc" },
       take: 100,
