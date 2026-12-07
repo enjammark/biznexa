@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState, type ChangeEvent } from "react";
+import { useLanguage } from "./i18n";
 import { ArrowDownCircle, ArrowUpCircle, ClipboardList, RefreshCw, Upload } from "lucide-react";
 import { parseCsv,csvHeaderMap } from "./csv";
 
