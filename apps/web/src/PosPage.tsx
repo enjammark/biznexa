@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useLanguage } from "./i18n";
 import { Minus, Plus, Search, ShoppingCart, Trash2 } from "lucide-react";
 
 type Product={id:string;sku:string;barcode?:string|null;type:"PRODUCT"|"SERVICE";name:string;imageUrl?:string|null;price:string;stock:number};
