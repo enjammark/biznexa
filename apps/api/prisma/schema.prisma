@@ -28,7 +28,15 @@ enum PaymentMethod {
   SPLIT
 }
 
-enum InvoiceStatus {\n  DRAFT\n  ISSUED\n  PARTIALLY_PAID\n  PAID\n  VOIDED\n}\n\nenum ProductType {
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+  VOIDED
+}
+
+enum ProductType {
   PRODUCT
   SERVICE
 }
